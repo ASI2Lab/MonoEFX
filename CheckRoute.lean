@@ -1,0 +1,59 @@
+import EFXMonotone
+
+#print axioms EFX.companionsMeet
+#print axioms EFX.Board.Mate.live
+#print axioms EFX.monotone_four
+
+open Lean
+set_option maxHeartbeats 7500000
+
+run_cmd do
+  let env ← getEnv
+  let allowed : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
+  let mut mods : Nat := 0
+  let mut decls : Nat := 0
+  let mut thms : Nat := 0
+  let mut project : NameSet := {}
+  for mod in env.header.moduleNames do
+    if mod == `EFXMonotone then
+      let some index := env.getModuleIdx? mod | throwError "Missing module {mod}"
+      mods := mods + 1
+      for name in env.header.moduleData[index.toNat]!.constNames do
+        let some ci := env.find? name | throwError "Unknown declaration {name}"
+        project := project.insert name
+        decls := decls + 1
+        match ci with
+        | .axiomInfo _ => throwError "New project axiom {name}"
+        | .thmInfo _ => thms := thms + 1
+        | _ => pure ()
+        for ax in (← collectAxioms name) do
+          unless allowed.contains ax do
+            throwError "Unexpected axiom {ax} at {name}"
+  unless mods == 1 do
+    throwError "Unexpected module count {mods}"
+  logInfo m!"Project modules: {mods}. Declarations: {decls}. Theorems including generated auxiliaries: {thms}."
+  logInfo "No new axioms. All axiom dependencies are in the standard three-element allowlist."
+  -- Trace which EFX declarations the main theorem actually refers to.
+  let mut todo := #[``EFX.monotone_four]
+  let mut seen : NameSet := {}
+  while !todo.isEmpty do
+    let name := todo.back!
+    todo := todo.pop
+    if seen.contains name || !project.contains name then continue
+    seen := seen.insert name
+    let some ci := env.find? name | throwError "Missing declaration {name}"
+    todo := todo ++ ci.type.getUsedConstants
+    if let some proof := ci.value? (allowOpaque := true) then
+      todo := todo ++ proof.getUsedConstants
+  for name in #[``EFX.monotone_four, ``EFX.monotone_four_real,
+      ``EFX.reduce, ``EFX.board, ``EFX.Board.absurdBoard, ``EFX.Board.selected,
+      ``EFX.companionsMeet, ``EFX.Board.Mate.live, ``EFX.Board.starHits,
+      ``EFX.Board.blockedSide, ``EFX.Board.impossibleSide, ``EFX.Board.Single.addEither,
+      ``EFX.Board.Pair.addEither, ``EFX.Board.Pair.starExtension,
+      ``EFX.Board.triangle, ``EFX.Board.Tri.one, ``EFX.Board.Tri.finish] do
+    unless seen.contains name do throwError "Missing from main dependency chain: {name}"
+    logInfo m!"Reached {name}"
+  for name in #[`EFX.Board.firstColor, `EFX.Board.bottleneck, `EFX.Board.liveIf,
+      `EFX.switchStop, `EFX.Board.insertOrSwap, `EFX.Board.grow, `EFX.Board.close] do
+    if env.contains name then throwError "Old helper is still present: {name}"
+  logInfo "The old insertion and bottleneck helpers are absent."

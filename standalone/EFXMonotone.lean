@@ -1450,173 +1450,54 @@ theorem substPair (ne : a ≠ b) (h : ¬r.Pair a b) (single : r.Single b)
   Pair.rev (replaceOne ne h single q.rev)
 theorem noRepeat (ne : a ≠ b) (h : ¬r.Pair a b) (single : r.Single b) : ¬r.Pair a a :=
   fun q => h (substPair ne h single q).rev
-theorem grow (k : r.Fit {a} Y) (h : r.Pair a b) :
-    ∃ Z, r.Fit ({a}+{b}) Z ∧ vacant Z ⊆ vacant Y := by
-  obtain ⟨V,f⟩ := h
-  obtain ⟨d,U,m,u,_,s⟩ := augment k f.1 (by
-    have := k.size; have z := f.size; simp at this z; omega)
-  rw [k.2,f.2] at m
-  have e : d = b := by
-    by_contra ne
-    simp only [Multiset.count_add,Multiset.count_singleton,if_neg ne] at m
-    omega
-  subst d
-  exact ⟨_,u,s⟩
 theorem Mate.rest (m : r.Mate a b) : ∃ d e, r.Away a b d ∧ r.Away a b e ∧ r.Pair d e := by
   rcases m.compare with ⟨_,d,e,Y,u,v,k,_⟩|⟨_,d,e,Y,u,v,k,_⟩
   · rw [add_assoc] at k
     exact ⟨_,_,u.flip,v.flip,k.incl (Multiset.le_add_left ..)⟩
   · rw [add_assoc] at k
     exact ⟨_,_,u,v,k.incl (Multiset.le_add_left ..)⟩
-theorem close (k : r.Fit ({a}+{b}) Y) {i} (hi : r.Core i) (fr : Y i = ∅)
-    (ea : r.Edge a) (eb : r.Edge b) (ab : Disjoint a b)
-    (xa : r.fav i ∉ a) (xb : r.fav i ∉ b) : r.Live a := by
-  obtain ⟨c,u,v⟩ := through ea eb ab (r.favMem i) xa xb
-  exact ⟨b,c,ea,eb,ab,u,_,k.take hi fr u.1 v⟩
 
 end Board
 end EFX
 
--- EFX/Insert.lean
+-- EFX/Intersection.lean
 open Finset
-open scoped Classical
-set_option linter.all false
-set_option maxHeartbeats 1500000
-namespace EFX
-variable {n : ℕ} {B D : Type} [Fintype B] [DecidableEq B] [LinearOrder D]
-variable (w : Fin n → B → D) (X Y : Row n B)
 
-theorem switchStop (inj : ∀ i, Function.Injective (w i)) {x : B} (stop : B) (different : x ≠ stop)
-    (pos : (stock Y).count x < (stock X).count x) :
-    ∃ y U V, (y = stop ∨ (stock X).count y < (stock Y).count y) ∧
-    stock U + {x} = stock X + {y} ∧ stock V + {y} = stock Y + {x} ∧
-    (∀ i, (U i = X i ∧ V i = Y i) ∨ (U i = Y i ∧ V i = X i ∧
-        X i ≠ stop ∧ Y i ≠ x)) ∧
-    (score w X < score w U ∨ score w Y < score w V) := by
-  let R (T : Finset B) (b : B) := ∃ U V : Row n B,
-    stock U + {x} = stock X + {b} ∧ stock V + {b} = stock Y + {x} ∧
-    ∀ i, (U i = X i ∧ V i = Y i) ∨ (U i = Y i ∧ V i = X i ∧
-        X i ≠ stop ∧ Y i ≠ x ∧ Y i ∈ T)
-  have h : ∃ b, (b = stop ∨ (stock X).count b < (stock Y).count b) ∧ R univ b := by
-    let P (T : Finset B) := x ∈ T ∧ ∀ b ∈ T, R T b
-    obtain ⟨T,⟨hx,hT⟩,mx⟩ := best P Finset.card ⟨{x},by
-      refine ⟨by simp,?_⟩
-      intro b hb
-      rw [mem_singleton.mp hb]
-      exact ⟨X,Y,rfl,rfl,fun i => Or.inl ⟨rfl,rfl⟩⟩⟩
-    have mono {a} {L : Finset B} (hl : T ⊆ L) (p : R T a) : R L a := by
-      obtain ⟨U,V,u,v,d⟩ := p
-      exact ⟨U,V,u,v,fun i => (d i).imp_right fun ⟨s,t,r,e,l⟩ => ⟨s,t,r,e,hl l⟩⟩
-    by_contra hbad
-    have bad (a) (e : a = stop ∨ (stock X).count a < (stock Y).count a) (m : R univ a) := hbad ⟨a,e,m⟩
-    have ge : ∀ a ∈ T, (stock Y).count a ≤ (stock X).count a :=
-      fun a ha => le_of_not_gt fun e => bad a (Or.inr e) (mono (subset_univ _) (hT a ha))
-    obtain ⟨i,hi,ho⟩ := cut X Y hx pos ge
-    obtain ⟨U,V,u,v,d⟩ := hT _ hi
-    obtain ⟨ui,vi⟩ := (d i).resolve_right fun h => ho h.2.2.2.2
-    apply (card_lt_card (ssubset_insert ho)).not_ge
-    apply mx
-    refine ⟨mem_insert_of_mem hx,fun b hb => ?_⟩
-    rcases mem_insert.mp hb with rfl | hh
-    · refine ⟨Function.update U i (Y i),Function.update V i (X i),?_,?_,?_⟩
-      · have q := upd U i (Y i)
-        rw [ui] at q
-        apply add_right_cancel (b := {X i})
-        rw [add_right_comm, q, add_right_comm, u, add_right_comm]
-      · have q := upd V i (X i)
-        rw [vi] at q
-        rw [q,v]
-      · intro j
-        by_cases e : j = i
-        · subst j
-          exact Or.inr ⟨Function.update_self .., Function.update_self .., fun e => bad _ (.inl e) (mono (subset_univ _) (hT _ hi)),
-            fun h => ho (h.symm ▸ hx),mem_insert_self ..⟩
-        · rw [Function.update_of_ne e, Function.update_of_ne e]
-          exact (d j).imp_right fun ⟨s,t,r,e,l⟩ => ⟨s,t,r,e,mem_insert_of_mem l⟩
-    · exact mono (subset_insert ..) (hT _ hh)
-  obtain ⟨b,neg,U,V,u,v,d⟩ := h
-  refine ⟨b,U,V,neg,u,v,fun i => (d i).imp_right fun ⟨s,t,r,e,_⟩ => ⟨s,t,r,e⟩,?_⟩
-  have ex : ∃ i, X i ≠ U i := by
-    by_contra! same
-    rw [← funext same] at u
-    have e : x = b := by simpa using add_left_cancel u
-    subst b; exact pos.not_ge (neg.resolve_left different).le
-  obtain ⟨i,hi,hm⟩ := (univ.filter fun j => X j ≠ U j).exists_min_image id (by simpa [Finset.Nonempty] using ex)
-  have ne := (mem_filter.mp hi).2
-  have old : ∀ j, j < i → U j = X j ∧ V j = Y j := by
-    intro j hj
-    rcases d j with h'|⟨s,t,_⟩
-    · exact h'
-    have e : X j = U j := by_contra fun h => hj.not_ge (hm j (by simp [h]))
-    exact ⟨e.symm, t.trans (e.trans s)⟩
-  obtain ⟨s,t,_⟩ := (d i).resolve_left fun hh => ne hh.1.symm
-  rcases lt_or_gt_of_ne (show w i (X i) ≠ w i (U i) from fun e => ne (inj i e)) with p|p
-  · exact Or.inl (ahead w X p fun j h => by rw [(old j h).1])
-  · refine Or.inr (ahead w Y (i := i) ?_ fun j h => by rw [(old j h).2])
-    rwa [t, ← s]
-namespace Board
-variable {G : Type} [Fintype G] [DecidableEq G]
-variable {r : Board n G} {M N : Bags G} {Y Z : Alloc n G} {a b c : Finset G}
-theorem insertOrSwap (l : r.Fit M Y) (k : r.Fit N Z) (e : N.count a < M.count a) :
-    r.Feas (N + {a}) ∨
-    ∃ b P Q U V, M.count b < N.count b ∧ M = P + {a} ∧ N = Q + {b} ∧
-     r.Fit (P + {b}) U ∧ r.Fit (Q + {a}) V ∧
-     (∀ i, Z i = ∅ → V i = ∅) ∧
-     (r.val Y < r.val U ∨ r.val Z < r.val V) := by
-  have ma := Multiset.count_pos.mp (Nat.zero_lt_of_lt e)
-  have ne := l.no ma
-  have pos : (stock Z).count a < (stock Y).count a := by
-    rw [counts k ne,counts l ne]; omega
-  obtain ⟨b,U,V,hb,u,v,s,t⟩ := switchStop r.p.u Y Z r.p.inj ∅ ne pos
-  have uv : r.Ok U ∧ r.Ok V := by
-    constructor <;> intro i <;> rcases s i with ⟨x,y⟩|⟨x,y,_⟩
-    · rw [x]; exact l.1 i
-    · rw [x]; exact k.1 i
-    · rw [y]; exact k.1 i
-    · rw [y]; exact l.1 i
-  have eq := congrArg (Multiset.filter (· ≠ (∅ : Finset G))) v
-  rw [Multiset.filter_add,Multiset.filter_add] at eq
-  by_cases nb : b = ∅
-  · left
-    refine ⟨V,uv.2,?_⟩
-    simp only [nb,Multiset.filter_singleton,if_pos ne,ne_eq,not_true_eq_false,if_false,Multiset.empty_eq_zero,add_zero] at eq
-    change used V = used Z + {a} at eq
-    rwa [k.2,add_assoc] at eq
-  right
-  replace hb := hb.resolve_left nb
-  rw [counts l nb,counts k nb] at hb
-  have neg : M.count b < N.count b := by omega
-  obtain ⟨P,hP⟩ := Multiset.exists_cons_of_mem ma
-  obtain ⟨Q,hQ⟩ := Multiset.exists_cons_of_mem (Multiset.count_pos.mp (Nat.zero_lt_of_lt neg))
-  rw [← Multiset.singleton_add,add_comm] at hP hQ
-  have fu : r.Fit (P+{b}) U := by
-    refine ⟨uv.1,?_⟩
-    have z := congrArg (Multiset.filter (· ≠ (∅ : Finset G))) u
-    simp only [Multiset.filter_add,Multiset.filter_singleton,if_pos ne,if_pos nb] at z
-    change used U + {a} = used Y + {b} at z
-    rw [l.2,hP,← add_assoc,add_right_comm,add_assoc r.L P] at z
-    exact add_right_cancel z
-  have fv : r.Fit (Q+{a}) V := by
-    refine ⟨uv.2,?_⟩
-    simp only [Multiset.filter_singleton,if_pos ne,if_pos nb] at eq
-    change used V + {b} = used Z + {a} at eq
-    rw [k.2,hQ,← add_assoc,add_right_comm,add_assoc r.L Q] at eq
-    exact add_right_cancel eq
-  refine ⟨b,P,Q,U,V,neg,hP,hQ,fu,fv,?_,t⟩
-  have sub : vacant V ⊆ vacant Z := by
-    intro i hi
-    have q := (mem_filter.mp hi).2
-    rcases s i with ⟨_,y⟩|⟨_,y,ne',_⟩
-    · exact mem_filter.mpr ⟨mem_univ _,y.symm.trans q⟩
-    · exact (ne' (y.symm.trans q)).elim
-  have z := k.size
-  have z' := fv.size
-  rw [hQ,Multiset.card_add,Multiset.card_singleton] at z
-  rw [Multiset.card_add,Multiset.card_singleton] at z'
-  have same := eq_of_subset_of_card_le sub (by omega)
-  intro i hi
-  exact (mem_filter.mp (show i ∈ vacant V by rw [same]; exact mem_filter.mpr ⟨mem_univ _,hi⟩)).2
-end Board
+namespace EFX
+
+def EdgeIn {V : Type} (O x : Finset V) : Prop := x.card = 2 ∧ x ⊆ O
+
+/-- Fix an edge u. Read P d as the feasibility of (u,d) and Q d e as that of
+(u,d,e). No agents, utilities, or ordering are involved. On any set of at
+least six vertices, a nonrepeatable u in no disjoint triple has intersecting
+disjoint companions. Only augmentation by a repeated entry is needed. -/
+theorem companionsMeet {V : Type} [DecidableEq V] {O u d e : Finset V}
+    (size : 6 ≤ O.card) (U : EdgeIn O u) (D : EdgeIn O d) (E : EdgeIn O e)
+    (P : Finset V → Prop) (Q : Finset V → Finset V → Prop)
+    (once : ¬P u) (drop : Q d u → P u)
+    (dead : ∀ f, EdgeIn O f → Disjoint u f → Disjoint d f → ¬Q d f)
+    (ext : P d → ∃ h ∈ O, ∀ f : Finset V, EdgeIn O f → h ∈ f → Q d f)
+    (aug : P e → Q d d → Q d e)
+    (ud : Disjoint u d) (ue : Disjoint u e)
+    (pd : P d) (pe : P e) : ¬Disjoint d e := by
+  obtain ⟨h,ho,star⟩ := ext pd
+  have hu : h ∉ u := fun x => once (drop (star u U x))
+  have hd : h ∈ d := by
+    by_contra miss
+    have len : (insert h (u ∪ d)).card = 5 := by
+      rw [card_insert_of_notMem (by simp [hu,miss]),card_union_of_disjoint ud,U.1,D.1]
+    obtain ⟨k,ko,out⟩ : ∃ k ∈ O, k ∉ insert h (u ∪ d) := by
+      by_contra! sub
+      have := card_le_card sub
+      omega
+    simp only [mem_insert,mem_union,not_or] at out
+    have sz : ({h,k} : Finset V).card = 2 := by simp [Ne.symm out.1]
+    have sub : ({h,k} : Finset V) ⊆ O := by intro z hz; simp at hz; rcases hz with rfl|rfl <;> assumption
+    exact dead _ ⟨sz,sub⟩ (by simp [disjoint_left]; grind) (by simp [disjoint_left]; grind)
+      (star _ ⟨sz,sub⟩ (by simp))
+  -- The entire star is available, including d itself.
+  exact fun de => dead e E ue de (aug pe (star d D hd))
+
 end EFX
 
 -- EFX/Live.lean
@@ -1624,154 +1505,130 @@ open Finset
 open scoped Classical
 set_option linter.all false
 set_option maxHeartbeats 2400000
-namespace EFX
+namespace EFX.Board
 variable {n : ℕ} {G : Type} [Fintype G] [DecidableEq G]
-namespace Board
-variable (r : Board n G)
-variable {r : Board n G} {M N : Bags G} {Y Z : Alloc n G} {a b c d e f : Finset G}
+variable {r : Board n G} {a b c d e t : Finset G}
 
-theorem firstColor (m : r.Mate a b) (away : r.Away a b c)
-    (no : ¬ r.Live c) (k : r.Fit ({a}+{b}) Y) {i} (hi : r.Core i) (fr : Y i = ∅)
-    (avoidA : r.fav i ∉ a) : ¬r.Pair a c := by
+-- Every feasible two-entry list admits an entire star of third entries.
+theorem Pair.starExtension (p : r.Pair a b) :
+    ∃ h ∈ r.O, ∀ e, r.Edge e → h ∈ e → r.Feas ({a}+{b}+{e}) := by
+  obtain ⟨Y,i,k,hi,fr,_⟩ := Feas.free p (by simp)
+  exact ⟨_,r.favMem i,fun _ he h => ⟨_,k.take hi fr he h⟩⟩
+
+-- A singleton can take one of the entries of any feasible pair.
+theorem Single.addEither (s : r.Single a) (p : r.Pair b c) : r.Pair a b ∨ r.Pair a c := by
+  obtain ⟨Y,k⟩ := s
+  obtain ⟨Z,l⟩ := p
+  obtain ⟨v,U,hv,w⟩ := extend k l (by simp)
+  rcases Multiset.mem_add.mp (extra hv) with hv|hv
+  · obtain rfl := Multiset.mem_singleton.mp hv
+    exact .inl ⟨U,w⟩
+  · obtain rfl := Multiset.mem_singleton.mp hv
+    exact .inr ⟨U,w⟩
+
+-- Cancel a common entry. At least one of the two remaining copies augments the pair.
+theorem Pair.addEither (p : r.Pair a b) (q : r.Feas ({a}+{c}+{d})) :
+    r.Feas ({a}+{b}+{c}) ∨ r.Feas ({a}+{b}+{d}) := by
+  obtain ⟨Y,k⟩ := p
+  obtain ⟨Z,l⟩ := q
+  obtain ⟨e,U,more,w⟩ := extend k l (by simp)
+  have h : e = c ∨ e = d := by
+    by_contra! bad
+    simp only [Multiset.count_add,Multiset.count_singleton,if_neg bad.1,if_neg bad.2] at more
+    omega
+  rcases h with rfl | rfl
+  · exact .inl ⟨U,w⟩
+  · exact .inr ⟨U,w⟩
+
+-- If c were dead, at least one old entry would be incompatible with it.
+theorem blockedSide (m : r.Mate a b) (q : r.Away a b c) (no : ¬r.Live c)
+    {h : G} (ho : h ∈ r.O) (ha : h ∉ a)
+    (star : ∀ e, r.Edge e → h ∈ e → r.Feas ({a}+{b}+{e})) : ¬r.Pair a c := by
   intro ac
-  have miss : r.fav i ∉ c := by
-    intro h
-    have q : r.Pack a b c := ⟨m.edge,m.flip.edge,m.dis,away,_,k.take hi fr away.1 h⟩
-    exact no ⟨_,_,q.back.flip⟩
-  obtain ⟨Z,l⟩ := ac
-  have e : (({a} : Bags G)+{b}).count c < (({a} : Bags G)+{c}).count c := by
-    simp only [Multiset.count_add,Multiset.count_singleton,if_neg (away.1.not away.2.2.symm),if_pos rfl,if_true]; omega
-  rcases insertOrSwap l k e with u|⟨d,P,Q,U,V,neg,_,q,_,v,keep,_⟩
-  · have p : r.Pack a b c := ⟨m.edge,m.flip.edge,m.dis,away,u⟩
-    exact no ⟨_,_,p.back.flip⟩
-  have eq : d = b := by
-    by_contra ne; simp only [Multiset.count_add,Multiset.count_singleton,if_neg ne] at neg; omega
-  subst d
-  rw [← add_right_cancel q] at v
-  rw [add_comm] at v
-  exact no (close v hi (keep i fr) away.1 m.edge away.2.1.symm miss avoidA)
+  have hc : h ∉ c := fun h => no ⟨a,b,(show r.Pack a b c from
+    ⟨m.edge,m.flip.edge,m.dis,q,star c q.1 h⟩).back.flip⟩
+  obtain ⟨e,w,he⟩ := through m.edge q.1 q.2.1 ho ha hc
+  rcases ac.addEither (star e w.1 he) with ab|ae
+  · exact no ⟨a,b,(show r.Pack a c b from
+      ⟨m.edge,q.1,q.2.1,⟨m.flip.edge,m.dis,q.2.2.symm⟩,ab⟩).flip⟩
+  · exact no ⟨a,e,(show r.Pack a c e from ⟨m.edge,q.1,q.2.1,w,ae⟩).flip⟩
 
-theorem bottleneck (ea : r.Edge a) (ec : r.Edge c) (ac : Disjoint a c)
-    (one : r.Single a) (other : r.Single c) (inc : ¬r.Pair a c) (no : ¬r.Live c) :
-    ∃ h ∈ r.O, h ∉ c ∧ ∀ d, r.Edge d → Disjoint c d → r.Pair a d → h ∈ d := by
-  obtain ⟨Y,i,f,hi,fr,all⟩ := one.free (by simp)
-  have miss (j) (q : Y j = ∅) : r.fav j ∉ c :=
-    fun l => inc ⟨_,f.take (all j q) q ec l⟩
-  have same (j) (q : Y j = ∅) : r.fav j = r.fav i := by
-    by_contra diff
-    have ij : j ≠ i := by rintro rfl; contradiction
-    have size : (insert (r.fav i) (insert (r.fav j) c)).card ≤ 4 := by
-      have := card_insert_le (r.fav j) c
-      have := card_insert_le (r.fav i) (insert (r.fav j) c)
-      have := ec.1
-      omega
-    obtain ⟨g,hg,gg⟩ : ∃ g ∈ r.O, g ∉ insert (r.fav i) (insert (r.fav j) c) := by
-      by_contra! q
-      have := card_le_card q; rw [r.seven] at this; omega
-    simp only [mem_insert,not_or] at gg
-    let d := ({g,r.fav i} : Finset G)
-    have ed : r.Edge d := ⟨by simp [d,gg.1],by
-      intro x hx; simp [d] at hx; rcases hx with rfl|rfl; exact hg; exact r.favMem _⟩
-    have dc : Disjoint c d := by
-      have hh := miss i fr
-      simp only [disjoint_left,d,mem_insert,mem_singleton]; grind
-    obtain ⟨e,ae,je⟩ := through ec ed dc (r.favMem j) (miss _ q) (by simp [d,diff,Ne.symm gg.2.1])
-    have k := (f.take hi fr ed (by simp [d])).take (all j q)
-      (by rw [Function.update_of_ne ij]; exact q) ae.1 je
-    have ex : r.Feas ({d}+{e}+{a}) := ⟨_,by rw [show ({d} : Bags G)+{e}+{a} = {a}+{d}+{e} by ac_rfl]; exact k⟩
-    have l := replaceOne (ea.not ac) inc other ex
-    rw [add_comm _ ({c} : Bags G),← add_assoc] at l
-    exact no ⟨d,e,ec,ed,dc,ae,l⟩
-  refine ⟨_,r.favMem i,miss i fr,fun d ed cd pair => ?_⟩
-  obtain ⟨Z,z,sub⟩ := grow f pair
-  obtain ⟨j,m⟩ := card_pos.mp (show 0 < (vacant Z).card by have t := z.size; simp at t; omega)
-  have q := (mem_filter.mp (sub m)).2
-  by_contra bad
-  obtain ⟨e,ae,je⟩ := through ec ed cd (r.favMem j) (miss j q) (by rwa [same j q])
-  have k := z.take (all j q) (mem_filter.mp m).2 ae.1 je
-  have ex : r.Feas ({d}+{e}+{a}) := ⟨_,by rw [show ({d} : Bags G)+{e}+{a} = {a}+{d}+{e} by ac_rfl]; exact k⟩
-  have l := replaceOne (ea.not ac) inc other ex
-  rw [add_comm _ ({c} : Bags G),← add_assoc] at l
-  exact no ⟨d,e,ec,ed,cd,ae,l⟩
+-- An intersecting family containing an entire star is that star.
+theorem starHits (ec : r.Edge c) (no : ¬r.Live c) (once : ¬r.Pair c c)
+    {h : G} (ho : h ∈ r.O) (hc : h ∉ c)
+    (star : ∀ e, r.Edge e → h ∈ e → r.Pair c e)
+    (ed : r.Edge d) (cd : Disjoint c d) (p : r.Pair c d) : h ∈ d := by
+  by_contra hd
+  obtain ⟨e,w,he⟩ := through ec ed cd ho hc hd
+  apply companionsMeet (O := r.O) (u := c) (d := d) (e := e) (by rw [r.seven]; decide)
+    ec ed w.1 (r.Pair c) (fun x y => r.Feas ({c}+{x}+{y})) once
+    _ _ _ _ cd w.2.1 p (star e w.1 he) w.2.2
+  · exact fun f => f.sub (by rw [add_right_comm]; exact Multiset.le_add_right ..)
+  · exact fun f ef cf df fit => no ⟨d,f,ec,ed,cd,⟨ef,cf,df⟩,fit⟩
+  · exact fun fit => fit.starExtension
+  · intro ce twice
+    rw [add_right_comm]
+    exact (ce.addEither twice).elim id id
 
-theorem liveIf (pack : r.Pack a b d) (q : r.Away a b c) (single : r.Single c)
+theorem impossibleSide (pack : r.Pack a b t) (q : r.Away a b c) (single : r.Single c)
     (no : ¬r.Live c) (inc : ¬r.Pair a c) : False := by
-  have m : r.Mate a b := ⟨d,pack⟩
-  have mt : r.Mate a d := ⟨b,pack.back⟩
-  obtain ⟨h,ho,hc,rule⟩ := bottleneck m.edge q.1 q.2.1 (Pair.one m.fit) single inc no
-  have hb := rule b m.flip.edge q.2.2.symm m.fit
-  obtain ⟨T,len,eq,iff⟩ := space m
+  have m : r.Mate a b := ⟨t,pack⟩
+  have mt : r.Mate a t := ⟨b,pack.back⟩
+  have transfer : ∀ {e}, r.Pair a e → r.Pair c e :=
+    fun z => (single.addEither z).resolve_left (fun h => inc h.rev)
+  have once : ¬r.Pair c c := fun p => inc (((Pair.one m.fit).addEither p).elim id id)
+  obtain ⟨h,ho,star⟩ := Pair.starExtension mt.fit
+  have take : ∀ e, r.Edge e → h ∈ e → r.Pair a e := by
+    intro e he v
+    exact (star e he v).sub (by rw [add_right_comm]; exact Multiset.le_add_right ..)
+  have hc : h ∉ c := fun w => inc (take c q.1 w)
+  have hits {d} (ed : r.Edge d) (cd : Disjoint c d) (p : r.Pair c d) :=
+    starHits q.1 no once ho hc (fun e he v => transfer (take e he v)) ed cd p
+  have hb := hits m.flip.edge q.2.2.symm (transfer m.fit)
+  -- The three residual vertices are t and the spare g.
+  obtain ⟨T,len,total,iff⟩ := space m
   have ct := ((iff c).mp q).2
-  have dt := ((iff d).mp pack.2.2.2.1).2
-  obtain ⟨g,gg⟩ := card_eq_one.mp (show (T \ d).card = 1 by
-    rw [card_sdiff_of_subset dt,len,mt.flip.edge.1])
-  have gc : g ∈ c := by
-    by_contra neg
-    have sub : c ⊆ d := by
-      intro x hx; by_contra bad
-      have hh := mem_sdiff.mpr ⟨ct hx,bad⟩
-      rw [gg] at hh; exact neg (mem_singleton.mp hh ▸ hx)
-    have e := eq_of_subset_of_card_le sub (by rw [q.1.1,mt.flip.edge.1])
-    subst c
-    exact no ⟨_,mt.flip⟩
-  have gd : g ∉ d := (mem_sdiff.mp (show g ∈ T \ d by rw [gg]; simp)).2
-  have hd : h ∉ d := fun l => disjoint_left.mp pack.2.2.2.1.2.2 hb l
-  have ha : h ∉ a := fun l => disjoint_left.mp m.dis l hb
-  have ga : g ∉ a := fun l => disjoint_left.mp q.2.1 l gc
-  let u : Finset G := {h,g}
-  have eu : r.Edge u := ⟨by simp [u,show h ≠ g by rintro rfl; contradiction],by
-    intro x hx; simp [u] at hx; rcases hx with rfl|rfl; exact ho; exact q.1.2 gc⟩
-  have au : Disjoint a u := by simp [disjoint_left,u]; grind
-  have du : Disjoint d u := by simp [disjoint_left,u]; grind
-  have pair := substPair (m.edge.not q.2.1) inc single mt.fit
-  obtain ⟨Y,i,k,hi,fr,_⟩ := mt.fit.free (by simp)
-  have take : r.fav i = h := by
-    have out : r.fav i ∉ c := by
-      intro z
-      have z' := k.take hi fr q.1 z
-      exact incompatible inc (M := {d}+{c}) (Y := Function.update Y i c)
-        (by rw [show ({d} : Bags G)+{c}+{a} = {a}+{d}+{c} by ac_rfl]; exact z') (by simp)
-    by_contra diff
-    have le : (insert h (insert (r.fav i) c)).card ≤ 4 := by
-      have := card_insert_le (r.fav i) c; have := card_insert_le h (insert (r.fav i) c)
-      have := q.1.1; omega
-    obtain ⟨x,hx,nx⟩ : ∃ x ∈ r.O, x ∉ insert h (insert (r.fav i) c) := by
-      by_contra! l; have := card_le_card l; rw [r.seven] at this; omega
-    simp only [mem_insert,not_or] at nx
-    have ex : r.Edge {x,r.fav i} := ⟨by simp [nx.2.1],by
-      intro v hv; simp at hv; rcases hv with rfl|rfl; exact hx; exact r.favMem _⟩
-    have rr := rule _ ex (by simp [disjoint_left]; grind) (Feas.sub
-      (show r.Feas ({a}+{d}+{({x,r.fav i} : Finset G)}) from ⟨_,k.take hi fr ex (by simp)⟩)
-      (by rw [add_right_comm]; exact Multiset.le_add_right ..))
-    simp [Ne.symm nx.1,Ne.symm diff] at rr
-  have pk : r.Pack a d u := ⟨mt.edge,mt.flip.edge,mt.dis,⟨eu,au,du⟩,_,k.take hi fr eu (by simp [u,take])⟩
-  obtain ⟨x,y,lx,ly,xy⟩ := Mate.rest (show r.Mate d u from ⟨a,pk.flip.back⟩)
-  have aux (v) (av : r.Away d u v) : ¬r.Pair a v := by
-    intro w
-    have dc : Disjoint c v := by
-      refine disjoint_left.mpr fun x xc xv => ?_
-      by_cases xd : x ∈ d
-      · exact disjoint_left.mp av.2.1 xd xv
-      have xx := mem_sdiff.mpr ⟨ct xc,xd⟩
-      rw [gg] at xx
-      exact disjoint_left.mp av.2.2 (by simp [u,mem_singleton.mp xx]) xv
-    exact disjoint_left.mp av.2.2 (by simp [u]) (rule v av.1 dc w)
-  have xa : x ≠ a := by
-    rintro rfl
-    exact aux y ly xy
-  exact aux y ly (substPair xa (fun l => aux x lx l.rev) (Pair.one m.fit) xy)
+  have tt := ((iff t).mp pack.2.2.2.1).2
+  obtain ⟨g,gg⟩ := card_eq_one.mp (show (T \ t).card = 1 by
+    rw [card_sdiff_of_subset tt,len,mt.flip.edge.1])
+  have ⟨inT,gt⟩ := mem_sdiff.mp (show g ∈ T \ t by rw [gg]; simp)
+  have incl := le_of_eq total |>.trans (val_le_iff.mpr (subset_univ _))
+  have go : g ∈ r.O := by
+    change g ∈ r.O.val
+    rw [← total]
+    exact Multiset.mem_add.mpr (.inr inT)
+  have ga : g ∉ a := fun h => sep incl (Multiset.mem_add.mpr (.inl h)) inT
+  have gb : g ∉ b := fun h => sep incl (Multiset.mem_add.mpr (.inr h)) inT
+  have ht := disjoint_left.mp pack.2.2.2.1.2.2 hb
+  have ha := disjoint_left.mp m.dis.symm hb
+  let u := ({h,g} : Finset G)
+  have eu : r.Edge u := ⟨by simp [u,show h ≠ g from fun eq => gb (eq ▸ hb)],by
+    intro z hz; simp [u] at hz; rcases hz with rfl|rfl; exact ho; exact go⟩
+  have pk : r.Pack a t u := ⟨mt.edge,mt.flip.edge,mt.dis,
+    ⟨eu,by simp [disjoint_left,u]; grind,by simp [disjoint_left,u]; grind⟩,star u eu (by simp [u])⟩
+  obtain ⟨d,e,dx,ex,de⟩ := Mate.rest (show r.Mate t u from ⟨a,pk.flip.back⟩)
+  -- Augment the single c by one of the residual pair. Either one misses h.
+  have blocked (v) (w : r.Away t u v) : ¬r.Pair c v := by
+    intro p
+    have cv : Disjoint c v := by
+      apply disjoint_left.mpr
+      intro z zc zv
+      have zz := mem_sdiff.mpr ⟨ct zc,disjoint_left.mp w.2.1.symm zv⟩
+      rw [gg] at zz
+      exact disjoint_left.mp w.2.2 (by simp [u,mem_singleton.mp zz]) zv
+    exact disjoint_left.mp w.2.2 (by simp [u]) (hits w.1 cv p)
+  exact (single.addEither de).elim (blocked _ dx) (blocked _ ex)
 
 theorem Mate.live (m : r.Mate a b) (q : r.Away a b c) (single : r.Single c) : r.Live c := by
   by_contra no
-  obtain ⟨Y,i,k,hi,fr,_⟩ := m.fit.free (by simp)
-  by_cases h : r.fav i ∈ a
-  · rw [add_comm] at k
-    exact liveIf m.flip.choose_spec q.flip single no
-      (firstColor m.flip q.flip no k hi fr (disjoint_left.mp m.dis h))
-  · exact liveIf m.choose_spec q single no (firstColor m q no k hi fr h)
+  obtain ⟨h,ho,star⟩ := Pair.starExtension m.fit
+  by_cases ha : h ∈ a
+  · exact impossibleSide m.flip.choose_spec q.flip single no
+      (blockedSide m.flip q.flip no ho (disjoint_left.mp m.dis ha)
+        (by rw [add_comm ({b} : Bags G)]; exact star))
+  · exact impossibleSide m.choose_spec q single no (blockedSide m q no ho ha star)
 
-end Board
-end EFX
+end EFX.Board
 
 -- EFX/Choose.lean
 open Finset

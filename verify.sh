@@ -19,4 +19,5 @@ for name in ("EFX.monotone_four", "EFX.monotone_four_real", "EFX.Board.absurdBoa
 print("Axiom audit passed.")
 PY
 lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; leanchecker -v EFXMonotone' _ "$out"
+lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; lean -t0 -DwarningAsError=true CheckRoute.lean' _ "$out"
 echo 'Lean kernel replay passed.'

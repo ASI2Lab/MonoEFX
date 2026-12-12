@@ -1,6 +1,6 @@
 # EFX₀ 主存在性定理复核
 
-检查对象为 v5 英文稿的主定理及公式 (1)，以及原压缩包中的 `EFX.monotone_four`。本次使用 Lean 4.32.0 和锁定版本的 Mathlib。下面两个附加文件在原证明之外，原项目和 ZIP 均保持不变。
+复核对象为[英文论文 v7](../paper.pdf) 的定理 1 和公式 (1)，以及 Lean 中的 `EFX.monotone_four`。这两个复核文件独立于主证明，使用相同的 Lean 4.32.0 和锁定版本的 Mathlib。
 
 ## 数学陈述
 
@@ -20,19 +20,17 @@ owner x = owner g ∧ x ≠ g
 
 ## 证明依赖
 
-[Confirm.lean](Confirm.lean) 在等价性证明之后导入原主定理，推出用主人函数表述的结论。它还遍历 EFX 各模块的声明，拒绝新增公理或三个标准公理之外的依赖，并沿主定理的证明项追踪关键引理。日志中的声明数包括 Lean 自动生成的辅助声明。
+[Confirm.lean](Confirm.lean) 在等价性证明之后导入原主定理，推出用主人函数表述的结论。它还遍历 EFX 各模块的声明，拒绝新增公理或三个标准公理之外的依赖，并沿主定理的证明项追踪关键引理。[日志](run.txt)确认依赖经过 `EFX.companionsMeet` 和 `EFX.Board.Mate.live`。日志中的声明数包括 Lean 自动生成的辅助声明。
 
 ## 复验方式
 
-本次直接在空的构建目录中逐个用 `lean -t0 -DwarningAsError=true` 编译项目模块，并使用原 ZIP 的 `verify.sh` 另行重放单文件版。复用的是与锁文件匹配的第三方依赖缓存。记录见 [复验日志](run.txt)。
-
-在用相同依赖构建好的 LeanV5 项目中，也可将本目录两个 Lean 文件复制到项目根目录，然后运行以下命令。
+在仓库根目录运行下列命令。
 
 ```sh
 lake build EFX
 lake env lean -t0 -DwarningAsError=true Audit.lean
-lake env lean -t0 -DwarningAsError=true -o .lake/build/lib/lean/SpecOnly.olean SpecOnly.lean
-lake env lean -t0 -DwarningAsError=true Confirm.lean
+lake env lean -t0 -DwarningAsError=true -R crosscheck -o .lake/build/lib/lean/SpecOnly.olean crosscheck/SpecOnly.lean
+lake env lean -t0 -DwarningAsError=true -R crosscheck crosscheck/Confirm.lean
 ```
 
 ## 范围

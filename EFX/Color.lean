@@ -48,29 +48,12 @@ theorem substPair (ne : a ≠ b) (h : ¬r.Pair a b) (single : r.Single b)
   Pair.rev (replaceOne ne h single q.rev)
 theorem noRepeat (ne : a ≠ b) (h : ¬r.Pair a b) (single : r.Single b) : ¬r.Pair a a :=
   fun q => h (substPair ne h single q).rev
-theorem grow (k : r.Fit {a} Y) (h : r.Pair a b) :
-    ∃ Z, r.Fit ({a}+{b}) Z ∧ vacant Z ⊆ vacant Y := by
-  obtain ⟨V,f⟩ := h
-  obtain ⟨d,U,m,u,_,s⟩ := augment k f.1 (by
-    have := k.size; have z := f.size; simp at this z; omega)
-  rw [k.2,f.2] at m
-  have e : d = b := by
-    by_contra ne
-    simp only [Multiset.count_add,Multiset.count_singleton,if_neg ne] at m
-    omega
-  subst d
-  exact ⟨_,u,s⟩
 theorem Mate.rest (m : r.Mate a b) : ∃ d e, r.Away a b d ∧ r.Away a b e ∧ r.Pair d e := by
   rcases m.compare with ⟨_,d,e,Y,u,v,k,_⟩|⟨_,d,e,Y,u,v,k,_⟩
   · rw [add_assoc] at k
     exact ⟨_,_,u.flip,v.flip,k.incl (Multiset.le_add_left ..)⟩
   · rw [add_assoc] at k
     exact ⟨_,_,u,v,k.incl (Multiset.le_add_left ..)⟩
-theorem close (k : r.Fit ({a}+{b}) Y) {i} (hi : r.Core i) (fr : Y i = ∅)
-    (ea : r.Edge a) (eb : r.Edge b) (ab : Disjoint a b)
-    (xa : r.fav i ∉ a) (xb : r.fav i ∉ b) : r.Live a := by
-  obtain ⟨c,u,v⟩ := through ea eb ab (r.favMem i) xa xb
-  exact ⟨b,c,ea,eb,ab,u,_,k.take hi fr u.1 v⟩
 
 end Board
 end EFX

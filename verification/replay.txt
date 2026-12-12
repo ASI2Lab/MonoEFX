@@ -14,4 +14,27 @@ EFX.monotone_four : EFX.Statement
 'EFX.Board.absurdBoard' depends on axioms: [propext, Classical.choice, Quot.sound]
 Axiom audit passed.
 replaying EFXMonotone
+'EFX.companionsMeet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Board.Mate.live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+Project modules: 1. Declarations: 527. Theorems including generated auxiliaries: 406.
+No new axioms. All axiom dependencies are in the standard three-element allowlist.
+Reached EFX.monotone_four
+Reached EFX.monotone_four_real
+Reached EFX.reduce
+Reached EFX.board
+Reached EFX.Board.absurdBoard
+Reached EFX.Board.selected
+Reached EFX.companionsMeet
+Reached EFX.Board.Mate.live
+Reached EFX.Board.starHits
+Reached EFX.Board.blockedSide
+Reached EFX.Board.impossibleSide
+Reached EFX.Board.Single.addEither
+Reached EFX.Board.Pair.addEither
+Reached EFX.Board.Pair.starExtension
+Reached EFX.Board.triangle
+Reached EFX.Board.Tri.one
+Reached EFX.Board.Tri.finish
+The old insertion and bottleneck helpers are absent.
 Lean kernel replay passed.

@@ -13,7 +13,7 @@ Audit the imported project declarations, including generated auxiliaries.
 No part of the proof imports this file.
 -/
 open Lean
-set_option maxHeartbeats 3000000
+set_option maxHeartbeats 7500000
 
 run_cmd do
   let env ← getEnv
@@ -55,6 +55,13 @@ run_cmd do
       todo := todo ++ proof.getUsedConstants
   for name in #[``EFX.monotone_four, ``EFX.monotone_four_real,
       ``EFX.reduce, ``EFX.board, ``EFX.Board.absurdBoard, ``EFX.Board.selected,
+      ``EFX.companionsMeet, ``EFX.Board.Mate.live, ``EFX.Board.starHits,
+      ``EFX.Board.blockedSide, ``EFX.Board.impossibleSide, ``EFX.Board.Single.addEither,
+      ``EFX.Board.Pair.addEither, ``EFX.Board.Pair.starExtension,
       ``EFX.Board.triangle, ``EFX.Board.Tri.one, ``EFX.Board.Tri.finish] do
     unless seen.contains name do throwError "Missing from main dependency chain: {name}"
     logInfo m!"Reached {name}"
+  for name in #[`EFX.Board.firstColor, `EFX.Board.bottleneck, `EFX.Board.liveIf,
+      `EFX.switchStop, `EFX.Board.insertOrSwap, `EFX.Board.grow, `EFX.Board.close] do
+    if env.contains name then throwError "Old helper is still present: {name}"
+  logInfo "The old insertion and bottleneck helpers are absent."
