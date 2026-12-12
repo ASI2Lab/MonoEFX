@@ -1,0 +1,166 @@
+LeanV5 | EFX existence | Cross-check | Los Angeles time
+
+=== Input SHA-256 ===
+07570d1801848564130e301e0fc145dae54b03fdad047099c80b5f057df98fac  EFX-Monotone-n-plus-4-LeanV5.zip
+1a1a4cf280fe66041797bf5b394da7798294ea79486e7168a17bb4d4386ec819  v5/EFX-Monotone-FOCS-short-v5.tex
+
+=== Local third-party dependencies, checked against the lockfile ===
+mathlib 81a5d257c8e410db227a6665ed08f64fea08e997 tracked diff: clean
+plausible e12c1910fe855cbfc38803cd4e55543906d5fa62 tracked diff: clean
+LeanSearchClient c5d5b8fe6e5158def25cd28eb94e4141ad97c843 tracked diff: clean
+importGraph 7e9612bf0b9ee66db3cb5b9988a35afc706f5a12 tracked diff: clean
+proofwidgets 6e311e2a844da9b2cc3971187df2fe0066947b93 tracked diff: clean
+aesop a7dbf0c63b694e47f425f3dcddbc0e178bb432d3 tracked diff: clean
+Qq 38d591e778f100aec9762bb582f9c7f55f50e9dc tracked diff: clean
+batteries 023ce7d62a0531e22a5331e20b587817a80d49ff tracked diff: clean
+Cli 88679d088c9720c27ebdf2ba4dafe17341747f94 tracked diff: clean
+
+=== Unpacked ZIP and source tree, same 39 SHA-256 results ===
+.gitignore: OK
+Audit.lean: OK
+EFX/Arena.lean: OK
+EFX/Base.lean: OK
+EFX/Choose.lean: OK
+EFX/Close.lean: OK
+EFX/Color.lean: OK
+EFX/Count.lean: OK
+EFX/Cuts.lean: OK
+EFX/Duel.lean: OK
+EFX/Favorite.lean: OK
+EFX/Finish.lean: OK
+EFX/Fit.lean: OK
+EFX/Global.lean: OK
+EFX/Insert.lean: OK
+EFX/Live.lean: OK
+EFX/Marks.lean: OK
+EFX/Move.lean: OK
+EFX/Pack.lean: OK
+EFX/Panel.lean: OK
+EFX/Rows.lean: OK
+EFX/Spec.lean: OK
+EFX/Switch.lean: OK
+EFX/Third.lean: OK
+EFX/Trade.lean: OK
+EFX/Triangle.lean: OK
+EFX/Two.lean: OK
+EFX/Win.lean: OK
+EFX.lean: OK
+README.md: OK
+flatten.py: OK
+lake-manifest.json: OK
+lakefile.toml: OK
+lean-toolchain: OK
+standalone/EFXMonotone.lean: OK
+verification/audit.txt: OK
+verification/modules.txt: OK
+verification/replay.txt: OK
+verify.sh: OK
+
+=== ZIP, fresh project, bash verify.sh, exit 0 ===
+2026-12-12 05:25:00 PST
+One-file version matches the modular sources and Audit.lean.
+Lean (version 4.32.0, arm64-apple-darwin24.6.0, commit 8c9756b28d64dab099da31a4c09229a9e6a2ef35, Release)
+def EFX.Statement : Prop :=
+∀ (n m : ℕ),
+  0 < n →
+    m ≤ n + 4 →
+      ∀ (v : Fin n → Finset (Fin m) → ℝ),
+        (∀ (i : Fin n) (S : Finset (Fin m)), 0 ≤ v i S) →
+          (∀ (i : Fin n), Monotone (v i)) →
+            ∃ X, (∀ (g : Fin m), ∃! i, g ∈ X i) ∧ ∀ (i j : Fin n), ∀ g ∈ X j, v i ((X j).erase g) ≤ v i (X i)
+EFX.monotone_four : EFX.Statement
+'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.monotone_four_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Board.absurdBoard' depends on axioms: [propext, Classical.choice, Quot.sound]
+Axiom audit passed.
+replaying EFXMonotone
+Lean kernel replay passed.
+real 116.02
+user 55.16
+sys 32.93
+2026-12-12 05:26:56 PST
+
+=== One-file declaration audit and proof trace ===
+Project modules: 1. Declarations: 540. Theorems including generated auxiliaries: 419.
+No new axioms. All axiom dependencies are in the standard three-element allowlist.
+Reached EFX.monotone_four
+Reached EFX.monotone_four_real
+Reached EFX.reduce
+Reached EFX.board
+Reached EFX.Board.absurdBoard
+Reached EFX.Board.selected
+Reached EFX.Board.triangle
+Reached EFX.Board.Tri.one
+Reached EFX.Board.Tri.finish
+
+=== Isolated modules, lean -t0 -DwarningAsError=true, exit 0 ===
+2026-12-12 05:25:16 PST
+Lean (version 4.32.0, arm64-apple-darwin24.6.0, commit 8c9756b28d64dab099da31a4c09229a9e6a2ef35, Release)
+OK EFX.Move 17.05 s
+OK EFX.Switch 16.87 s
+OK EFX.Spec 4.32 s
+OK EFX.Base 14.76 s
+OK EFX.Global 14.47 s
+OK EFX.Two 17.87 s
+OK EFX.Arena 18.78 s
+OK EFX.Fit 21.96 s
+OK EFX.Trade 19.91 s
+OK EFX.Pack 12.96 s
+OK EFX.Duel 14.43 s
+OK EFX.Win 13.44 s
+OK EFX.Favorite 14.86 s
+OK EFX.Color 15.01 s
+OK EFX.Insert 18.26 s
+OK EFX.Live 24.17 s
+OK EFX.Choose 18.64 s
+OK EFX.Marks 18.43 s
+OK EFX.Cuts 22.18 s
+OK EFX.Rows 20.83 s
+OK EFX.Panel 20.62 s
+OK EFX.Third 30.63 s
+OK EFX.Triangle 29.6 s
+OK EFX.Count 21.61 s
+OK EFX.Finish 17.88 s
+OK EFX.Close 24.67 s
+OK EFX 16.27 s
+27 modules built from scratch. Running Audit.lean.
+def EFX.Statement : Prop :=
+∀ (n m : ℕ),
+  0 < n →
+    m ≤ n + 4 →
+      ∀ (v : Fin n → Finset (Fin m) → ℝ),
+        (∀ (i : Fin n) (S : Finset (Fin m)), 0 ≤ v i S) →
+          (∀ (i : Fin n), Monotone (v i)) →
+            ∃ X, (∀ (g : Fin m), ∃! i, g ∈ X i) ∧ ∀ (i j : Fin n), ∀ g ∈ X j, v i ((X j).erase g) ≤ v i (X i)
+EFX.monotone_four : EFX.Statement
+'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.monotone_four_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Board.absurdBoard' depends on axioms: [propext, Classical.choice, Quot.sound]
+Modular audit passed.
+real 517.99
+user 143.79
+sys 113.83
+2026-12-12 05:33:54 PST
+
+=== SpecOnly.lean, original existence theorem excluded, exit 0 ===
+Only EFX.Spec is loaded from the project. The existence theorem is not in scope.
+'EFXXCheck.allocation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFXXCheck.statement_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFXXCheck.positive_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFXXCheck.positive_marginal_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFXXCheck.zero_detected' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== Confirm.lean, modular proof, exit 0 ===
+'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFXXCheck.paper_verified' depends on axioms: [propext, Classical.choice, Quot.sound]
+Project modules: 27. Declarations: 540. Theorems including generated auxiliaries: 419.
+No new axioms. All axiom dependencies are in the standard three-element allowlist.
+Reached EFX.monotone_four
+Reached EFX.monotone_four_real
+Reached EFX.reduce
+Reached EFX.board
+Reached EFX.Board.absurdBoard
+Reached EFX.Board.selected
+Reached EFX.Board.triangle
+Reached EFX.Board.Tri.one
+Reached EFX.Board.Tri.finish

@@ -1,0 +1,17 @@
+One-file version matches the modular sources and Audit.lean.
+Lean (version 4.32.0, arm64-apple-darwin24.6.0, commit 8c9756b28d64dab099da31a4c09229a9e6a2ef35, Release)
+def EFX.Statement : Prop :=
+∀ (n m : ℕ),
+  0 < n →
+    m ≤ n + 4 →
+      ∀ (v : Fin n → Finset (Fin m) → ℝ),
+        (∀ (i : Fin n) (S : Finset (Fin m)), 0 ≤ v i S) →
+          (∀ (i : Fin n), Monotone (v i)) →
+            ∃ X, (∀ (g : Fin m), ∃! i, g ∈ X i) ∧ ∀ (i j : Fin n), ∀ g ∈ X j, v i ((X j).erase g) ≤ v i (X i)
+EFX.monotone_four : EFX.Statement
+'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.monotone_four_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Board.absurdBoard' depends on axioms: [propext, Classical.choice, Quot.sound]
+Axiom audit passed.
+replaying EFXMonotone
+Lean kernel replay passed.
