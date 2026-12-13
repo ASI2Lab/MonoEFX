@@ -1,6 +1,6 @@
 # EFX₀ 主存在性定理复核
 
-原复核对照了[英文论文 v7](https://github.com/ASI2Lab/MonoEFX/blob/448386cdbedc116ca915a0d6c3a9fed35f84666b/paper.pdf) 的定理 1、公式 (1) 和 Lean 中的 `EFX.monotone_four`。[英文论文 v11](../paper.pdf) 中这两处的 LaTeX 源码与 v7 逐字相同。这两个复核文件独立于主证明，使用相同的 Lean 4.32.0 和锁定版本的 Mathlib。
+原复核对照了[英文论文 v7](https://github.com/ASI2Lab/MonoEFX/blob/448386cdbedc116ca915a0d6c3a9fed35f84666b/paper.pdf) 的定理 1、公式 (1) 和 Lean 中的 `EFX.monotone_four`。[当前英文论文](../paper.pdf) 中这两处的 LaTeX 源码与 v7 逐字相同。这两个复核文件独立于主证明，使用相同的 Lean 4.32.0 和锁定版本的 Mathlib。
 
 ## 数学陈述
 

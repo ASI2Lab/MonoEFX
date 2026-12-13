@@ -2,7 +2,7 @@
 
 **The Exact Threshold for EFX with Monotone Valuations**
 
-Guanyu Cui, Zihe Wang, and Zhewei Wei · [Paper (v11, 10 pages)](paper.pdf) · [中文说明](README.zh-CN.md)
+Guanyu Cui, Zihe Wang, and Zhewei Wei · [Paper (10 pages)](paper.pdf) · [中文说明](README.zh-CN.md)
 
 This repository gives Lean 4 proofs of the main existence theorem and the seven-good lemma. The latter includes both outcomes of Lemma 3 and the final step that assigns the spare.
 
