@@ -1,6 +1,6 @@
 # 单调估值下的完整 EFX₀，至多多出四件物品
 
-[英文论文 PDF（v7）](paper.pdf) · [English](README.md) · [Lean 单文件](standalone/EFXMonotone.lean) · [独立复核](crosscheck/README.md)
+[英文论文 PDF（v9，10 页）](paper.pdf) · [English](README.md) · [Lean 单文件](standalone/EFXMonotone.lean) · [独立复核](crosscheck/README.md)
 
 Guanyu Cui、Zihe Wang、Zhewei Wei 的论文 *The Exact Threshold for EFX with Monotone Valuations* 证明了任意 $n\ge 1$ 人、至多 $n+4$ 件物品、非负单调估值下完整 EFX₀ 分配的存在性。本仓库用 Lean 4 形式化了该主定理。
 

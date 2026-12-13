@@ -2,7 +2,7 @@
 
 **Complete EFX for monotone valuations with up to four extra goods.** This repository formalizes Theorem 1 of [*The Exact Threshold for EFX with Monotone Valuations*](paper.pdf) in Lean 4.
 
-Guanyu Cui, Zihe Wang, and Zhewei Wei · [English paper (PDF, v7)](paper.pdf)
+Guanyu Cui, Zihe Wang, and Zhewei Wei · [English paper (PDF, v9, 10 pages)](paper.pdf)
 
 [中文说明](README.zh-CN.md) · [Statement](EFX/Spec.lean) · [Proof](EFX.lean) · [Single-file proof](standalone/EFXMonotone.lean) · [Cross-checks](crosscheck/README.md)
 
