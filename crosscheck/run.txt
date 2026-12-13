@@ -11,7 +11,10 @@ Only EFX.Spec is loaded from the project. The existence theorem is not in scope.
 Theorem equivalence, axioms and dependency check
 'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
 'EFXXCheck.paper_verified' depends on axioms: [propext, Classical.choice, Quot.sound]
-Project modules: 27. Declarations: 527. Theorems including generated auxiliaries: 406.
+'EFX.Seven.lemma_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Seven.finish_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Seven.seven_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+Project modules: 29. Declarations: 591. Theorems including generated auxiliaries: 449.
 No new axioms. All axiom dependencies are in the standard three-element allowlist.
 Reached EFX.monotone_four
 Reached EFX.monotone_four_real
@@ -31,3 +34,15 @@ Reached EFX.Board.triangle
 Reached EFX.Board.Tri.one
 Reached EFX.Board.Tri.finish
 The old insertion and bottleneck helpers are absent.
+Lemma 3 and completion reach EFX.Seven.lemma_three
+Lemma 3 and completion reach EFX.Seven.start_of_agents
+Lemma 3 and completion reach EFX.Seven.pair_count
+Lemma 3 and completion reach EFX.Seven.seven_complete
+Lemma 3 and completion reach EFX.Seven.seven_goods
+Lemma 3 and completion reach EFX.Seven.finish_second
+Lemma 3 and completion reach EFX.Seven.refine_preferences
+Lemma 3 and completion reach EFX.Board.absurdBoard
+Lemma 3 and completion reach EFX.Board.blocked
+Lemma 3 and completion reach EFX.Board.triangle
+Lemma 3 and completion reach EFX.Board.Tri.finish
+The local result does not invoke the global existence theorem.

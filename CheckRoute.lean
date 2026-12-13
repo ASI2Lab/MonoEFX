@@ -57,3 +57,25 @@ run_cmd do
       `EFX.switchStop, `EFX.Board.insertOrSwap, `EFX.Board.grow, `EFX.Board.close] do
     if env.contains name then throwError "Old helper is still present: {name}"
   logInfo "The old insertion and bottleneck helpers are absent."
+
+  -- The paper's stronger claim has its own proof from the seven-good inputs.
+  let mut queueSeven := #[``EFX.Seven.seven_complete, ``EFX.Seven.lemma_three]
+  let mut seenSeven : NameSet := {}
+  while !queueSeven.isEmpty do
+    let name := queueSeven.back!
+    queueSeven := queueSeven.pop
+    if seenSeven.contains name || !project.contains name then continue
+    seenSeven := seenSeven.insert name
+    let some ci := env.find? name | throwError "Missing declaration {name}"
+    queueSeven := queueSeven ++ ci.type.getUsedConstants
+    if let some proof := ci.value? (allowOpaque := true) then
+      queueSeven := queueSeven ++ proof.getUsedConstants
+  for name in #[``EFX.Seven.lemma_three, ``EFX.Seven.start_of_agents, ``EFX.Seven.pair_count,
+      ``EFX.Seven.seven_complete, ``EFX.Seven.seven_goods, ``EFX.Seven.finish_second,
+      ``EFX.Seven.refine_preferences, ``EFX.Board.absurdBoard, ``EFX.Board.blocked,
+      ``EFX.Board.triangle, ``EFX.Board.Tri.finish] do
+    unless seenSeven.contains name do throwError "Missing from Lemma 3 dependency chain: {name}"
+    logInfo m!"Lemma 3 and completion reach {name}"
+  for name in #[``EFX.monotone_four, ``EFX.monotone_four_real, ``EFX.board] do
+    if seenSeven.contains name then throwError "Unexpected global hypothesis in local proof: {name}"
+  logInfo "The local result does not invoke the global existence theorem."

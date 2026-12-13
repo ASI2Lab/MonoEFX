@@ -1,4 +1,4 @@
-import EFX.Close
+import EFX.SevenPaper
 
 /-!
 # Complete EFX for monotone valuations with up to four extra goods

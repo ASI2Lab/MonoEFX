@@ -1,29 +1,82 @@
-Lean 4.32.0, trust level 0, warnings as errors
-Checking EFX/Spec.lean
-Checking EFX/Move.lean
-Checking EFX/Switch.lean
-Checking EFX/Base.lean
-Checking EFX/Global.lean
-Checking EFX/Two.lean
-Checking EFX/Arena.lean
-Checking EFX/Fit.lean
-Checking EFX/Trade.lean
-Checking EFX/Pack.lean
-Checking EFX/Duel.lean
-Checking EFX/Win.lean
-Checking EFX/Favorite.lean
-Checking EFX/Color.lean
-Checking EFX/Intersection.lean
-Checking EFX/Live.lean
-Checking EFX/Choose.lean
-Checking EFX/Marks.lean
-Checking EFX/Cuts.lean
-Checking EFX/Rows.lean
-Checking EFX/Panel.lean
-Checking EFX/Third.lean
-Checking EFX/Triangle.lean
-Checking EFX/Count.lean
-Checking EFX/Finish.lean
-Checking EFX/Close.lean
-Checking EFX.lean
-All 27 proof modules checked.
+Compiling EFX/Move.lean
+Compiling EFX/Switch.lean
+Compiling EFX/Spec.lean
+Compiling EFX/Base.lean
+Compiling EFX/Global.lean
+Compiling EFX/Two.lean
+Compiling EFX/Arena.lean
+Compiling EFX/Fit.lean
+Compiling EFX/Trade.lean
+Compiling EFX/Pack.lean
+Compiling EFX/Duel.lean
+Compiling EFX/Win.lean
+Compiling EFX/Favorite.lean
+Compiling EFX/Color.lean
+Compiling EFX/Intersection.lean
+Compiling EFX/Live.lean
+Compiling EFX/Choose.lean
+Compiling EFX/Marks.lean
+Compiling EFX/Cuts.lean
+Compiling EFX/Rows.lean
+Compiling EFX/Panel.lean
+Compiling EFX/Third.lean
+Compiling EFX/Triangle.lean
+Compiling EFX/Count.lean
+Compiling EFX/Finish.lean
+Compiling EFX/Close.lean
+Compiling EFX/Seven.lean
+Compiling EFX/SevenPaper.lean
+Compiling EFX.lean
+Compiling Audit.lean
+def EFX.Statement : Prop :=
+∀ (n m : ℕ),
+  0 < n →
+    m ≤ n + 4 →
+      ∀ (v : Fin n → Finset (Fin m) → ℝ),
+        (∀ (i : Fin n) (S : Finset (Fin m)), 0 ≤ v i S) →
+          (∀ (i : Fin n), Monotone (v i)) →
+            ∃ X, (∀ (g : Fin m), ∃! i, g ∈ X i) ∧ ∀ (i j : Fin n), ∀ g ∈ X j, v i ((X j).erase g) ≤ v i (X i)
+EFX.monotone_four : EFX.Statement
+'EFX.monotone_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.monotone_four_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Board.absurdBoard' depends on axioms: [propext, Classical.choice, Quot.sound]
+EFX.Seven.seven_goods {n : ℕ} {G : Type} [Fintype G] [DecidableEq G] (v : EFX.Seven.Val n G)
+  (mon : ∀ (i : Fin n), Monotone (v i)) (O : Finset G) (seven : O.card = 7) (X : EFX.Alloc n G)
+  (init : EFX.Seven.Start O X) (floorX : EFX.Seven.Floor v O X) :
+  ∃ Y, EFX.Seven.Admissible v O Y ∧ EFX.Seven.Keeps v X Y ∧ (EFX.Seven.Complete Y ∨ ∃ g s, EFX.Seven.Second v O Y g s)
+EFX.Seven.finish_second {n : ℕ} {G : Type} [Fintype G] [DecidableEq G] {v : EFX.Seven.Val n G}
+  (mon : ∀ (i : Fin n), Monotone (v i)) {O : Finset G} {X Y : EFX.Alloc n G} {g : G} {s : Fin n}
+  (adm : EFX.Seven.Admissible v O Y) (keep : EFX.Seven.Keeps v X Y) (two : EFX.Seven.Second v O Y g s) :
+  EFX.Seven.Complete (EFX.Seven.insertSpare Y g s) ∧
+    EFX.Seven.EFX0 v (EFX.Seven.insertSpare Y g s) ∧
+      EFX.Seven.Floor v O (EFX.Seven.insertSpare Y g s) ∧
+        EFX.Seven.Keeps v X (EFX.Seven.insertSpare Y g s) ∧
+          ∀ (i : Fin n), v i (Y i) ≤ v i (EFX.Seven.insertSpare Y g s i)
+EFX.Seven.seven_complete {n : ℕ} {G : Type} [Fintype G] [DecidableEq G] (v : EFX.Seven.Val n G)
+  (mon : ∀ (i : Fin n), Monotone (v i)) (O : Finset G) (seven : O.card = 7) (X : EFX.Alloc n G)
+  (init : EFX.Seven.Start O X) (floorX : EFX.Seven.Floor v O X) :
+  ∃ U, EFX.Seven.Complete U ∧ EFX.Seven.EFX0 v U ∧ EFX.Seven.Floor v O U ∧ EFX.Seven.Keeps v X U
+'EFX.Seven.seven_goods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Seven.finish_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EFX.Seven.seven_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+EFX.Seven.lemma_three {n : ℕ} {G : Type} [Fintype G] [DecidableEq G] (v : Fin n → Finset G → ℝ)
+  (mon : ∀ (i : Fin n), Monotone (v i)) (O : Finset G) (seven : O.card = 7) (C : Finset (Fin n)) (three : C.card = 3)
+  (X : Fin n → Finset G) (apart : ∀ (i j : Fin n), i ≠ j → Disjoint (X i) (X j))
+  (core : ∀ i ∈ C, (X i).card = 2 ∧ X i ⊆ O) (other : ∀ i ∉ C, ∃ h ∉ O, X i = {h}) (uses : ∀ h ∉ O, ∃ i, h ∈ X i)
+  (bound : ∀ (i : Fin n), ∀ g ∈ O, v i {g} ≤ v i (X i)) :
+  ∃ Y,
+    (∀ (i j : Fin n), i ≠ j → Disjoint (Y i) (Y j)) ∧
+      (∀ (i : Fin n), Y i ≠ ∅) ∧
+        (∀ h ∉ O, ∃ i, Y i = {h}) ∧
+          (∀ (i j : Fin n), ∀ d ∈ Y j, v i ((Y j).erase d) ≤ v i (Y i)) ∧
+            (∀ (i : Fin n), ∀ d ∈ O, v i {d} ≤ v i (Y i)) ∧
+              (∀ i ∉ C, v i (X i) ≤ v i (Y i)) ∧
+                ((∀ (d : G), ∃! i, d ∈ Y i) ∨
+                  ∃ g ∈ O,
+                    (∀ (i : Fin n), g ∉ Y i) ∧
+                      (∀ (d : G), d ≠ g → ∃! i, d ∈ Y i) ∧
+                        {i | (Y i).card = 2}.card = 3 ∧
+                          (∀ (i : Fin n), (∃ h ∉ O, Y i = {h}) ∨ (Y i).card = 2 ∧ Y i ⊆ O) ∧
+                            ∃ s, ∃ h ∉ O, Y s = {h} ∧ ∀ (i : Fin n), v i (Y s) ≤ v i (Y i))
+'EFX.Seven.lemma_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+Modular build passed. 30 Lean files including Audit.lean.

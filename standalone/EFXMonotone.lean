@@ -588,6 +588,41 @@ set_option linter.all false
 set_option maxHeartbeats 1800000
 namespace EFX
 variable {n : ℕ} {G : Type} [Fintype G] [DecidableEq G]
+
+/-- A seven-good instance has two acceptable outcomes before the last insertion.
+The multiset equations track the goods themselves, including those valued at zero. -/
+def SevenResult (p : Pref n G) (O : Finset G) (L : Bags G) (X : Alloc n G) : Prop :=
+  ∃ Y : Alloc n G, Fair p Y ∧
+    (∀ i, (∀ g ∈ O, p.u i {g} ≤ p.u i (Y i)) ∧
+      (X i ∈ L → p.u i (X i) ≤ p.u i (Y i))) ∧
+    (∀ i, Y i ≠ ∅) ∧ (∀ b ∈ L, b ∈ stock Y) ∧
+    (goods (stock Y) = univ.val ∨
+     ∃ (g : G) (s : Fin n), g ∈ O ∧ goods (stock Y) + {g} = univ.val ∧
+       Y s ∈ L ∧ (Y s).card = 1 ∧ (∀ i, p.u i (Y s) ≤ p.u i (Y i)) ∧
+       ∃ a b c : Finset G, a.card = 2 ∧ b.card = 2 ∧ c.card = 2 ∧
+         a.val + b.val + c.val + {g} = O.val ∧ stock Y = L + {a} + {b} + {c})
+
+/-- The global proof only needs an unrestricted complete allocation. -/
+theorem SevenResult.toDone {p : Pref n G} {O : Finset G} {L : Bags G} {X : Alloc n G}
+    (h : SevenResult p O L X) : Done p := by
+  obtain ⟨Y,f,bounds,_,_,full|⟨g,s,go,ge,_,len,hs,_⟩⟩ := h
+  · exact ⟨Y,full,f⟩
+  · have og : g ∉ Y s := fun k => sep ge.le (subm (part (has Y s)) k) (by simp)
+    have safe := addSafe p Y og hs (fun i => (bounds i).1 g go) len.le
+    let U := Function.update Y s (insert g (Y s))
+    have up (i) : p.u i (Y i) ≤ p.u i (U i) := by
+      by_cases e : i = s
+      · subst i; simpa [U] using p.mono s (subset_insert g (Y s))
+      · simp [U,e]
+    refine ⟨U,?_,?_⟩
+    · have q := congrArg goods (upd Y s (insert g (Y s)))
+      rw [gadd,gone,gadd,gone,ins og,← add_assoc,add_right_comm _ (Y s).val,ge] at q
+      exact add_right_cancel q
+    · intro l hl
+      rcases changed (upd Y s (insert g (Y s))) hl with h|rfl
+      · exact (f _ h).up up
+      · exact safe.up up
+
 structure Board (n : ℕ) (G : Type) [Fintype G] [DecidableEq G] where
   p : Pref n G
   O : Finset G
@@ -600,7 +635,7 @@ structure Board (n : ℕ) (G : Type) [Fintype G] [DecidableEq G] where
   initial : ∃ x y z : Finset G, x.card = 2 ∧ y.card = 2 ∧ z.card = 2 ∧
     x.val + y.val + z.val ≤ O.val ∧ stock X = L + {x} + {y} + {z}
   floor : ∀ i, ∀ g ∈ O, p.u i {g} ≤ p.u i (X i)
-  fail : ¬Done p
+  fail : ¬ SevenResult p O L X
 theorem split3 {B : Type} {P : Multiset B} (h : P.card = 3) :
     ∃ x y z, P = {x} + {y} + {z} := by
   obtain ⟨x,hx⟩ := Multiset.card_pos_iff_exists_mem.mp (show 0 < P.card by omega)
@@ -691,7 +726,7 @@ theorem board {p : Pref n G} (hn : 0 < n) (hm : Fintype.card G ≤ n+4)
       (goods L + M).Nodup)).2.1
   let O : Finset G := ⟨M,nd⟩
   refine ⟨⟨p,O,L,X,?_,by omega,sl (by omega),me,
-    ⟨X a,X b,X c,by omega,by omega,by omega,Multiset.le_add_right ..,dec⟩,?_,fail⟩⟩
+    ⟨X a,X b,X c,by omega,by omega,by omega,Multiset.le_add_right ..,dec⟩,?_,fun res => fail res.toDone⟩⟩
   · change M.card = 7
     simp only [M,Multiset.card_add,Multiset.card_singleton,Finset.card_val]; omega
   · intro j d hd
@@ -1129,6 +1164,10 @@ theorem blocked (m : r.Mate a b) (t : r.Away a b c) (k : r.Fit ({a}+{b}+{c}) Y)
     rw [three] at this
     have := card_pos.mpr (show (vacant Y).Nonempty from ⟨i,by simp [vacant,q]⟩)
     omega
+  have bounds (i) : (∀ g ∈ r.O, r.p.u i {g} ≤ r.p.u i (Y i)) ∧
+      (r.X i ∈ r.L → r.p.u i (r.X i) ≤ r.p.u i (Y i)) := by
+    have ok := (k.1 i).resolve_left (nz i)
+    exact ⟨ok.1,fun h => ok.2 (fun no => no h)⟩
   have plusG : goods r.L + a.val + b.val + T.val = univ.val := by
     rw [add_assoc,add_assoc,← add_assoc a.val,eq,r.cover]
   obtain ⟨j,hj⟩ := memS.mp (show c ∈ stock Y by rw [z]; simp)
@@ -1144,7 +1183,15 @@ theorem blocked (m : r.Mate a b) (t : r.Away a b c) (k : r.Fit ({a}+{b}+{c}) Y)
       rw [hj,z,add_right_comm _ ({c} : Bags G)] at q
       exact add_right_cancel q
     apply r.fail
-    refine ⟨Z,by rw [st,gadd,gadd,gadd,gone,gone,gone]; exact plusG,?_⟩
+    -- Case (i). Only the holder of the third pair changes her bundle.
+    have nonempty (i) : Z i ≠ ∅ := by
+      by_cases e : i = j
+      · subst i; simpa [Z] using (nonempty_iff_ne_empty.mp (card_pos.mp (show 0 < T.card by omega)))
+      · simpa [Z,e] using nz i
+    refine ⟨Z,?_,fun i => ⟨fun g hg => ((bounds i).1 g hg).trans (up i),
+        fun h => ((bounds i).2 h).trans (up i)⟩,nonempty,
+        fun b hb => by rw [st]; simp [hb],
+        .inl (by rw [st,gadd,gadd,gadd,gone,gone,gone]; exact plusG)⟩
     intro l hl
     rw [st] at hl
     simp only [Multiset.mem_add,Multiset.mem_singleton] at hl
@@ -1179,32 +1226,22 @@ theorem blocked (m : r.Mate a b) (t : r.Away a b c) (k : r.Fit ({a}+{b}+{c}) Y)
       exact pr.symm
     have ge : goods (stock Y) + {g} = univ.val := by
       rw [z,gadd,gadd,gadd,gone,gone,gone,add_assoc,rem]; exact plusG
-    have og : g ∉ Y s := fun h => sep ge.le (subm (part (has Y s)) h) (by simp)
     have go : g ∈ r.O := by
       have l : T.val ≤ r.O.val := by rw [← eq]; exact Multiset.le_add_left ..
       apply subm l; rw [← rem]; simp
-    have safe := addSafe r.p Y og (fun i => le_of_not_gt (hs i)) (fun i => k.safe1 (three ..) i g go)
-      (r.single _ out).le
-    let U := Function.update Y s (insert g (Y s))
-    have up (i) : r.p.u i (Y i) ≤ r.p.u i (U i) := by
-      by_cases e : i = s
-      · subst i; simpa [U] using r.p.mono s (subset_insert g (Y s))
-      · simp [U,e]
+    -- Case (ii). Keep the unenvied singleton intact until the final insertion.
     apply r.fail
-    refine ⟨U,?_,?_⟩
-    · have q := congrArg goods (upd Y s (insert g (Y s)))
-      rw [gadd,gone,gadd,gone,ins og,← add_assoc,add_right_comm _ (Y s).val,ge] at q
-      exact add_right_cancel q
-    · intro l hl
-      rcases changed (upd Y s (insert g (Y s))) hl with h|rfl
-      · rw [z] at h
-        simp only [Multiset.mem_add,Multiset.mem_singleton] at h
-        rcases h with ((h|rfl)|rfl)|rfl
-        · exact small _ _ (r.single _ h).le
-        · exact (k.free (three ..) m.edge).up up
-        · exact (k.free (three ..) m.flip.edge).up up
-        · exact (k.free (three ..) t.1).up up
-      · exact safe.up up
+    refine ⟨Y,?_,bounds,nz,fun b hb => by rw [z]; simp [hb],
+      .inr ⟨g,s,go,ge,out,r.single _ out,fun i => le_of_not_gt (hs i),
+        a,b,c,m.edge.1,m.flip.edge.1,t.1.1,by rw [add_assoc,rem,eq],z⟩⟩
+    intro l hl
+    rw [z] at hl
+    simp only [Multiset.mem_add,Multiset.mem_singleton] at hl
+    rcases hl with ((hl|rfl)|rfl)|rfl
+    · exact small _ _ (r.single _ hl).le
+    · exact k.free (three ..) m.edge
+    · exact k.free (three ..) m.flip.edge
+    · exact k.free (three ..) t.1
   obtain ⟨U,u,up,win⟩ := move r.p.u Y way want
   apply (ahead r.p.u Y win fun j _ => up j).not_ge
   apply mx
@@ -2709,6 +2746,390 @@ theorem absurdBoard (r : Board n G) : False := by
 end Board
 end EFX
 
+-- EFX/Seven.lean
+/-! Lemma 3 for arbitrary monotone real-valued agents, with the two outcomes
+distinguished before the last insertion. Multiplicities describe actual goods. -/
+open Finset
+namespace EFX.Seven
+variable {n : ℕ} {G : Type} [Fintype G] [DecidableEq G]
+
+/-- One singleton per good outside O, with no prescribed owners. -/
+def outside (O : Finset G) : Bags G :=
+  (univ \ O).val.map fun h => ({h} : Finset G)
+
+theorem outside_mem {O b : Finset G} :
+    b ∈ outside O ↔ ∃ h, h ∉ O ∧ b = {h} := by
+  simp only [outside, Multiset.mem_map, mem_val, mem_sdiff, mem_univ, true_and, eq_comm]
+
+theorem outside_card (O : Finset G) : ∀ b ∈ outside O, Finset.card b = 1 := by
+  intro b hb
+  obtain ⟨h,_,rfl⟩ := outside_mem.mp hb
+  exact card_singleton _
+
+theorem outside_cover (O : Finset G) : goods (outside O) + O.val = univ.val := by
+  have bind (s : Multiset G) : goods (s.map fun h => ({h} : Finset G)) = s := by
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | @cons a s ih =>
+      rw [Multiset.map_cons,← Multiset.singleton_add,gadd,gone,ih]
+      exact Multiset.singleton_add _ _
+  rw [outside,bind,← plus (show Disjoint (univ \ O) O from disjoint_left.mpr fun _ hx => (mem_sdiff.mp hx).2),sdiff_union_of_subset (subset_univ _)]
+
+/-- Three distinct holders of disjoint pairs in O. All other holders have the
+outside singletons, each used once. The multiset inequality rules out overlaps. -/
+def Start (O : Finset G) (X : Alloc n G) : Prop :=
+  ∃ a b c : Finset G, a.card = 2 ∧ b.card = 2 ∧ c.card = 2 ∧
+    a.val + b.val + c.val ≤ O.val ∧ stock X = outside O + {a} + {b} + {c}
+
+abbrev Val (n : ℕ) (G : Type) := Fin n → Finset G → ℝ
+
+def Floor (v : Val n G) (O : Finset G) (Y : Alloc n G) : Prop :=
+  ∀ i, ∀ g ∈ O, v i {g} ≤ v i (Y i)
+
+/-- Outside agents are identified by their original bundles, even after a swap. -/
+def Keeps (v : Val n G) (X Y : Alloc n G) : Prop :=
+  ∀ i, (X i).card = 1 → v i (X i) ≤ v i (Y i)
+
+def EFX0 (v : Val n G) (Y : Alloc n G) : Prop :=
+  ∀ i j, ∀ g ∈ Y j, v i ((Y j).erase g) ≤ v i (Y i)
+
+def Complete (Y : Alloc n G) : Prop := ∀ g, ∃! i, g ∈ Y i
+
+structure Admissible (v : Val n G) (O : Finset G) (Y : Alloc n G) : Prop where
+  separate : ∀ i j, i ≠ j → Disjoint (Y i) (Y j)
+  nonempty : ∀ i, Y i ≠ ∅
+  singletons : ∀ h, h ∉ O → ∃ i, Y i = {h}
+  bound : Floor v O Y
+  fair : EFX0 v Y
+
+/-- Case (ii) specifies the spare g and an unenvied outside holder s.
+No restriction ties the new singleton holders to the original ones. -/
+structure Second (v : Val n G) (O : Finset G) (Y : Alloc n G) (g : G) (s : Fin n) : Prop where
+  inside : g ∈ O
+  spare : ∀ i, g ∉ Y i
+  others : ∀ d, d ≠ g → ∃! i, d ∈ Y i
+  pairs : ∃ a b c : Finset G, a.card = 2 ∧ b.card = 2 ∧ c.card = 2 ∧
+    a.val + b.val + c.val + {g} = O.val ∧ stock Y = outside O + {a} + {b} + {c}
+  holder : ∃ h, h ∉ O ∧ Y s = {h}
+  unenvied : ∀ i, v i (Y s) ≤ v i (Y i)
+
+theorem Start.size {O : Finset G} {X : Alloc n G} (init : Start O X) :
+    (outside O).card + 3 = n := by
+  obtain ⟨a,b,c,_,_,_,_,eq⟩ := init
+  have count := sizeS X
+  rw [eq] at count
+  simpa only [Multiset.card_add,Multiset.card_singleton,← Nat.add_assoc] using count
+
+theorem Start.kinds {O : Finset G} {X : Alloc n G} (init : Start O X) (i : Fin n) :
+    X i ∈ outside O ∨ (X i).card = 2 := by
+  obtain ⟨a,b,c,ha,hb,hc,_,eq⟩ := init
+  have mem := has X i
+  rw [eq] at mem
+  simp only [Multiset.mem_add,Multiset.mem_singleton] at mem
+  rcases mem with ((h|h)|h)|h
+  · exact .inl h
+  · exact .inr (h ▸ ha)
+  · exact .inr (h ▸ hb)
+  · exact .inr (h ▸ hc)
+
+theorem separate_of_le {Y : Alloc n G} (le : goods (stock Y) ≤ univ.val)
+    (i j : Fin n) (ne : i ≠ j) : Disjoint (Y i) (Y j) := by
+  have q : {Y i} + ({Y j} : Bags G) ≤ stock Y := by
+    have r : ({i} : Multiset (Fin n)) + {j} ≤ univ.val := by
+      rw [Multiset.le_iff_count]
+      intro z
+      simp only [Multiset.count_add,Multiset.count_univ,Multiset.count_singleton]
+      split_ifs <;> grind
+    have r' : Multiset.map Y ({i} + ({j} : Multiset (Fin n))) ≤ stock Y := Multiset.map_le_map r
+    simpa using r'
+  have r := (gmono q).trans le
+  rw [gadd,gone,gone] at r
+  exact disjoint_left.mpr fun _ i j => sep r i j
+
+/-- The original singleton wins among tied singletons. Size precedes this
+tie-break, so pairs win ties against singletons. -/
+theorem refine_preferences (v : Val n G) (mon : ∀ i, Monotone (v i))
+    (O : Finset G) (X : Alloc n G) (init : Start O X) (floorX : Floor v O X) :
+    ∃ p : Pref n G, (∀ i, ∀ g ∈ O, p.u i {g} ≤ p.u i (X i)) ∧
+      (∀ i a b, p.u i a ≤ p.u i b → v i a ≤ v i b) := by
+  let tag := Fintype.equivFin (Finset G)
+  let f (i) (a : Finset G) :=
+    toLex (v i a,toLex (a.card,toLex ((if a = X i then 1 else 0 : ℕ),tag a)))
+  let u (i) (a) := (univ.filter fun b => f i b < f i a).card
+  have rise (i) {a b} (ab : f i a < f i b) : u i a < u i b := by
+    apply card_lt_card
+    refine ⟨fun x hx => mem_filter.mpr ⟨mem_univ _,lt_trans (mem_filter.mp hx).2 ab⟩,fun h' => ?_⟩
+    exact lt_irrefl _ (mem_filter.mp (h' (mem_filter.mpr ⟨mem_univ a,ab⟩))).2
+  have inj (i) : Function.Injective (u i) := by
+    intro a b e
+    rcases lt_trichotomy (f i a) (f i b) with l|q|l
+    · exact ((rise i l).ne e).elim
+    · exact tag.injective (congrArg (fun z => (ofLex (ofLex (ofLex z).2).2).2) q)
+    · exact ((rise i l).ne e.symm).elim
+  have st (i) : StrictMono (u i) := by
+    intro a b hab
+    apply rise
+    rcases (mon i hab.le).eq_or_lt with e|l
+    · unfold f; rw [e]; exact Prod.Lex.right _ (Prod.Lex.left _ _ (card_lt_card hab))
+    · exact Prod.Lex.left _ _ l
+  refine ⟨⟨u,inj,st⟩,?_,fun i a b h => le_of_not_gt fun lt =>
+    (rise i (a := b) (b := a) (Prod.Lex.left _ _ lt)).not_ge h⟩
+  intro i g hg
+  change u i {g} ≤ u i (X i)
+  by_cases e : ({g} : Finset G) = X i
+  · rw [e]
+  apply le_of_lt
+  apply rise
+  rcases (floorX i g hg).eq_or_lt with eq|lt
+  · unfold f
+    rw [eq,card_singleton]
+    apply Prod.Lex.right
+    rcases init.kinds i with h|h
+    · rw [outside_card O _ h]
+      apply Prod.Lex.right
+      apply Prod.Lex.left
+      simp [e]
+    · apply Prod.Lex.left
+      omega
+  · exact Prod.Lex.left _ _ lt
+
+end EFX.Seven
+
+open Finset
+namespace EFX.Seven
+variable {n : ℕ} {G : Type} [Fintype G] [DecidableEq G]
+
+/-- Lemma 3. The allocation here precedes insertion of the final spare. -/
+theorem seven_goods (v : Val n G) (mon : ∀ i, Monotone (v i))
+    (O : Finset G) (seven : O.card = 7) (X : Alloc n G)
+    (init : Start O X) (floorX : Floor v O X) :
+    ∃ Y : Alloc n G, Admissible v O Y ∧ Keeps v X Y ∧
+      (Complete Y ∨ ∃ g s, Second v O Y g s) := by
+  obtain ⟨p,pfloor,back⟩ := refine_preferences v mon O X init floorX
+  have answer : SevenResult p O (outside O) X := by
+    by_contra fail
+    exact Board.absurdBoard ⟨p,O,outside O,X,seven,init.size,outside_card O,
+      outside_cover O,init,pfloor,fail⟩
+  obtain ⟨Y,f,bounds,nz,outs,which⟩ := answer
+  have le : goods (stock Y) ≤ univ.val := by
+    rcases which with full|⟨g,s,_,eq,_⟩
+    · exact full.le
+    · exact (Multiset.le_add_right ..).trans eq.le
+  have adm : Admissible v O Y := by
+    refine ⟨separate_of_le le,nz,fun h hh => ?_,fun i g hg => ?_,fun i j g hg => ?_⟩
+    · exact memS.mp (outs _ (outside_mem.mpr ⟨h,hh,rfl⟩))
+    · exact back i _ _ ((bounds i).1 g hg)
+    · exact back i _ _ (f _ (has Y j) i _ (erase_ssubset hg))
+  have keep : Keeps v X Y := by
+    intro i one
+    rcases init.kinds i with out|two
+    · exact back i _ _ ((bounds i).2 out)
+    · omega
+  refine ⟨Y,adm,keep,?_⟩
+  rcases which with full|⟨g,s,go,ge,out,_,hs,shape⟩
+  · exact .inl (unique Y full)
+  · refine .inr ⟨g,s,go,fun i hi => sep ge.le (subm (part (has Y i)) hi) (by simp),
+        ?_,shape,outside_mem.mp out,fun i => back i _ _ (hs i)⟩
+    intro d ne
+    have hd : d ∈ goods (stock Y) + {g} := by rw [ge]; simp
+    have mem := (Multiset.mem_add.mp hd).resolve_right (by simpa using ne)
+    obtain ⟨b,hb,db⟩ := Multiset.mem_bind.mp mem
+    obtain ⟨i,rfl⟩ := memS.mp hb
+    refine ⟨i,db,fun j dj => ?_⟩
+    exact by_contra fun h => disjoint_left.mp (adm.separate j i h) dj db
+
+/-- The actual allocation obtained by giving g to s. -/
+def insertSpare (Y : Alloc n G) (g : G) (s : Fin n) : Alloc n G :=
+  Function.update Y s (insert g (Y s))
+
+/-- The insertion works for every witness of case (ii), including tied values.
+The conclusion keeps the value guarantees without requiring the new pair to be a singleton. -/
+theorem finish_second {v : Val n G} (mon : ∀ i, Monotone (v i)) {O : Finset G}
+    {X Y : Alloc n G} {g : G} {s : Fin n} (adm : Admissible v O Y)
+    (keep : Keeps v X Y) (two : Second v O Y g s) :
+    Complete (insertSpare Y g s) ∧ EFX0 v (insertSpare Y g s) ∧
+      Floor v O (insertSpare Y g s) ∧ Keeps v X (insertSpare Y g s) ∧
+      (∀ i, v i (Y i) ≤ v i (insertSpare Y g s i)) := by
+  let U := insertSpare Y g s
+  have us : U s = insert g (Y s) := by simp [U,insertSpare]
+  have other (i) (ne : i ≠ s) : U i = Y i := by simp [U,insertSpare,ne]
+  have up (i) : v i (Y i) ≤ v i (U i) := by
+    by_cases e : i = s
+    · subst i; rw [us]; exact mon s (subset_insert _ _)
+    · rw [other i e]
+  refine ⟨?_,?_,fun i d hd => (adm.bound i d hd).trans (up i),
+    fun i hi => (keep i hi).trans (up i),up⟩
+  · intro d
+    change ∃! i, d ∈ U i
+    by_cases e : d = g
+    · subst d
+      refine ⟨s,by change g ∈ U s; rw [us]; simp,fun j hj => ?_⟩
+      by_contra ne
+      change g ∈ U j at hj
+      rw [other j ne] at hj
+      exact two.spare j hj
+    · have equiv (i) : d ∈ U i ↔ d ∈ Y i := by
+        by_cases k : i = s
+        · subst i; rw [us]; simp [e]
+        · rw [other i k]
+      obtain ⟨i,hi,uniq⟩ := two.others d e
+      exact ⟨i,(equiv i).mpr hi,fun j hj => uniq j ((equiv j).mp hj)⟩
+  · intro i j d hd
+    change d ∈ U j at hd
+    apply le_trans _ (up i)
+    change v i ((U j).erase d) ≤ v i (Y i)
+    by_cases e : j = s
+    · subst j
+      rw [us] at hd ⊢
+      obtain ⟨h,hout,sh⟩ := two.holder
+      have ne : g ≠ h := fun eq => hout (eq ▸ two.inside)
+      rw [sh] at hd ⊢
+      simp only [mem_insert,mem_singleton] at hd
+      rcases hd with rfl|rfl
+      · simpa [sh,ne,Ne.symm ne] using two.unenvied i
+      · rw [Finset.pair_comm g d]
+        simpa [ne,Ne.symm ne] using adm.bound i g two.inside
+    · rw [other j e] at hd ⊢
+      exact adm.fair i j d hd
+
+/-- The original complete-allocation corollary of Lemma 3. -/
+theorem seven_complete (v : Val n G) (mon : ∀ i, Monotone (v i))
+    (O : Finset G) (seven : O.card = 7) (X : Alloc n G)
+    (init : Start O X) (floorX : Floor v O X) :
+    ∃ U : Alloc n G, Complete U ∧ EFX0 v U ∧ Floor v O U ∧ Keeps v X U := by
+  obtain ⟨Y,adm,keep,full|⟨g,s,h⟩⟩ := seven_goods v mon O seven X init floorX
+  · exact ⟨Y,full,adm.fair,adm.bound,keep⟩
+  · obtain ⟨full,f,b,k,_⟩ := finish_second mon adm keep h
+    exact ⟨insertSpare Y g s,full,f,b,k⟩
+
+end EFX.Seven
+
+-- EFX/SevenPaper.lean
+/-! Paper-facing interface. Both the hypotheses and the conclusion of
+`lemma_three` below use only agents, goods, sets and real numbers. -/
+open Finset
+namespace EFX.Seven
+variable {n : ℕ} {G : Type} [Fintype G] [DecidableEq G]
+
+theorem start_of_agents {O : Finset G} {X : Alloc n G} {C : Finset (Fin n)}
+    (three : C.card = 3)
+    (apart : ∀ i j, i ≠ j → Disjoint (X i) (X j))
+    (core : ∀ i ∈ C, (X i).card = 2 ∧ X i ⊆ O)
+    (other : ∀ i, i ∉ C → ∃ h, h ∉ O ∧ X i = {h})
+    (uses : ∀ h, h ∉ O → ∃ i, h ∈ X i) : Start O X := by
+  let D := univ \ C
+  have cover : stock X = D.val.map X + C.val.map X := by
+    have eq := plus (show Disjoint D C from disjoint_left.mpr fun _ hx => (mem_sdiff.mp hx).2)
+    rw [show D ∪ C = univ from sdiff_union_of_subset (subset_univ _)] at eq
+    rw [stock,eq,Multiset.map_add]
+  have nd : (D.val.map X).Nodup := by
+    refine D.nodup.map_on ?_
+    intro i hi j _ eq
+    obtain ⟨h,_,ih⟩ := other i (mem_sdiff.mp (mem_val.mp hi)).2
+    have m : h ∈ X i := by rw [ih]; simp
+    exact by_contra fun ne => disjoint_left.mp (apart i j ne) m (eq ▸ m)
+  have nd' : (outside O).Nodup :=
+    Multiset.Nodup.map (fun _ _ e => singleton_injective e) (univ \ O).nodup
+  have outs : D.val.map X = outside O := by
+    apply (Multiset.Nodup.ext nd nd').mpr
+    intro b
+    rw [Multiset.mem_map,outside_mem]
+    constructor
+    · rintro ⟨i,hi,rfl⟩
+      exact other i (mem_sdiff.mp (mem_val.mp hi)).2
+    · rintro ⟨h,ho,rfl⟩
+      obtain ⟨i,hi⟩ := uses h ho
+      have ic : i ∉ C := fun k => ho ((core i k).2 hi)
+      obtain ⟨a,_,eq⟩ := other i ic
+      rw [eq,mem_singleton] at hi
+      exact ⟨i,mem_val.mpr (mem_sdiff.mpr ⟨mem_univ _,ic⟩),by rw [hi,eq]⟩
+  have noDup : (goods (C.val.map X)).Nodup := by
+    rw [goods,Multiset.bind_map]
+    exact Multiset.nodup_bind.mpr ⟨fun i _ => (X i).nodup,
+      C.nodup.pairwise fun i _ j _ ne => disjoint_val.mpr (apart i j ne)⟩
+  have incl : goods (C.val.map X) ≤ O.val := by
+    apply (Multiset.le_iff_subset noDup).mpr
+    intro h mem
+    obtain ⟨b,hb,hh⟩ := Multiset.mem_bind.mp mem
+    obtain ⟨i,hi,rfl⟩ := Multiset.mem_map.mp hb
+    exact (core i (mem_val.mp hi)).2 hh
+  obtain ⟨a,b,c,eq⟩ := split3 (show (C.val.map X).card = 3 by simpa using three)
+  have two (t) (ht : t ∈ C.val.map X) : t.card = 2 := by
+    obtain ⟨i,hi,rfl⟩ := Multiset.mem_map.mp ht
+    exact (core i (mem_val.mp hi)).1
+  rw [eq,gadd,gadd,gone,gone,gone] at incl
+  refine ⟨a,b,c,two _ (by rw [eq]; simp),two _ (by rw [eq]; simp),two _ (by rw [eq]; simp),
+    incl,?_⟩
+  rw [cover,outs,eq,add_assoc,add_assoc,add_assoc]
+
+theorem pair_count {O : Finset G} {Y : Alloc n G} (init : Start O Y) :
+    (univ.filter fun i => (Y i).card = 2).card = 3 := by
+  obtain ⟨a,b,c,ha,hb,hc,_,eq⟩ := init
+  have nil : (outside O).filter (fun b => b.card = 2) = 0 := by
+    refine Multiset.filter_eq_nil.mpr ?_
+    intro t ht
+    rw [outside_card O _ ht]
+    decide
+  have k : ((stock Y).filter (fun t => t.card = 2)).card = 3 := by
+    rw [eq]
+    have one (t : Finset G) (ht : t.card = 2) :
+        Multiset.filter (fun u : Finset G => u.card = 2) {t} = {t} :=
+      Multiset.filter_eq_self.mpr (by intro u hu; rw [Multiset.mem_singleton.mp hu]; exact ht)
+    rw [Multiset.filter_add,Multiset.filter_add,Multiset.filter_add,nil,one a ha,one b hb,one c hc]
+    simp
+  rw [stock,Multiset.filter_map,Multiset.card_map] at k
+  exact k
+
+/-- Lemma 3 as stated in v10. C names the three original core agents.
+The final outside holder need not belong to the original outside set. -/
+theorem lemma_three (v : Fin n → Finset G → ℝ) (mon : ∀ i, Monotone (v i))
+    (O : Finset G) (seven : O.card = 7)
+    (C : Finset (Fin n)) (three : C.card = 3) (X : Fin n → Finset G)
+    (apart : ∀ i j, i ≠ j → Disjoint (X i) (X j))
+    (core : ∀ i ∈ C, (X i).card = 2 ∧ X i ⊆ O)
+    (other : ∀ i, i ∉ C → ∃ h, h ∉ O ∧ X i = {h})
+    (uses : ∀ h, h ∉ O → ∃ i, h ∈ X i)
+    (bound : ∀ i, ∀ g ∈ O, v i {g} ≤ v i (X i)) :
+    ∃ Y : Fin n → Finset G,
+      (∀ i j, i ≠ j → Disjoint (Y i) (Y j)) ∧
+      (∀ i, Y i ≠ ∅) ∧
+      (∀ h, h ∉ O → ∃ i, Y i = {h}) ∧
+      (∀ i j, ∀ d ∈ Y j, v i ((Y j).erase d) ≤ v i (Y i)) ∧
+      (∀ i, ∀ d ∈ O, v i {d} ≤ v i (Y i)) ∧
+      (∀ i, i ∉ C → v i (X i) ≤ v i (Y i)) ∧
+      ((∀ d, ∃! i, d ∈ Y i) ∨
+       ∃ g ∈ O, (∀ i, g ∉ Y i) ∧ (∀ d, d ≠ g → ∃! i, d ∈ Y i) ∧
+         (univ.filter fun i => (Y i).card = 2).card = 3 ∧
+         (∀ i, (∃ h, h ∉ O ∧ Y i = {h}) ∨ ((Y i).card = 2 ∧ Y i ⊆ O)) ∧
+         ∃ s h, h ∉ O ∧ Y s = {h} ∧ ∀ i, v i (Y s) ≤ v i (Y i)) := by
+  have init := start_of_agents three apart core other uses
+  obtain ⟨Y,adm,keep,ending⟩ := seven_goods v mon O seven X init bound
+  refine ⟨Y,adm.separate,adm.nonempty,adm.singletons,adm.fair,adm.bound,?_,?_⟩
+  · intro i hi
+    obtain ⟨h,_,eq⟩ := other i hi
+    exact keep i (by rw [eq,card_singleton])
+  rcases ending with full|⟨g,s,two⟩
+  · exact .inl full
+  obtain ⟨h,ho,eq⟩ := two.holder
+  obtain ⟨a,b,c,ha,hb,hc,span,stockY⟩ := two.pairs
+  have localStart : Start O Y :=
+    ⟨a,b,c,ha,hb,hc,by rw [← span]; exact Multiset.le_add_right ..,stockY⟩
+  refine .inr ⟨g,two.inside,two.spare,two.others,pair_count localStart,?_,s,h,ho,eq,two.unenvied⟩
+  intro i
+  rcases localStart.kinds i with out|pair
+  · exact .inl (outside_mem.mp out)
+  · refine .inr ⟨pair,?_⟩
+    intro d hd
+    by_contra bad
+    obtain ⟨j,hj⟩ := adm.singletons d bad
+    have ne : i ≠ j := by
+      rintro rfl
+      rw [hj,card_singleton] at pair
+      contradiction
+    exact disjoint_left.mp (adm.separate i j ne) hd (by rw [hj]; simp)
+
+end EFX.Seven
+
 -- EFX.lean
 /-!
 # Complete EFX for monotone valuations with up to four extra goods
@@ -2753,3 +3174,15 @@ example (n m : ℕ) (hn : 1 ≤ n) (hm : m ≤ n + 4)
       (∀ g, ∃! i, g ∈ X i) ∧
       ∀ i j, ∀ g ∈ X j, v i (X i) ≥ v i ((X j).erase g) :=
   EFX.monotone_four n m hn hm v nonneg (fun i _ _ h => mono i _ _ h)
+
+-- Lemma 3, the insertion statement for any second-case witness and the completion corollary.
+#check EFX.Seven.seven_goods
+#check EFX.Seven.finish_second
+#check EFX.Seven.seven_complete
+#print axioms EFX.Seven.seven_goods
+#print axioms EFX.Seven.finish_second
+#print axioms EFX.Seven.seven_complete
+
+-- Explicit agent-level statement without matching or multiset hypotheses.
+#check EFX.Seven.lemma_three
+#print axioms EFX.Seven.lemma_three

@@ -5,6 +5,41 @@ set_option linter.all false
 set_option maxHeartbeats 1800000
 namespace EFX
 variable {n : ℕ} {G : Type} [Fintype G] [DecidableEq G]
+
+/-- A seven-good instance has two acceptable outcomes before the last insertion.
+The multiset equations track the goods themselves, including those valued at zero. -/
+def SevenResult (p : Pref n G) (O : Finset G) (L : Bags G) (X : Alloc n G) : Prop :=
+  ∃ Y : Alloc n G, Fair p Y ∧
+    (∀ i, (∀ g ∈ O, p.u i {g} ≤ p.u i (Y i)) ∧
+      (X i ∈ L → p.u i (X i) ≤ p.u i (Y i))) ∧
+    (∀ i, Y i ≠ ∅) ∧ (∀ b ∈ L, b ∈ stock Y) ∧
+    (goods (stock Y) = univ.val ∨
+     ∃ (g : G) (s : Fin n), g ∈ O ∧ goods (stock Y) + {g} = univ.val ∧
+       Y s ∈ L ∧ (Y s).card = 1 ∧ (∀ i, p.u i (Y s) ≤ p.u i (Y i)) ∧
+       ∃ a b c : Finset G, a.card = 2 ∧ b.card = 2 ∧ c.card = 2 ∧
+         a.val + b.val + c.val + {g} = O.val ∧ stock Y = L + {a} + {b} + {c})
+
+/-- The global proof only needs an unrestricted complete allocation. -/
+theorem SevenResult.toDone {p : Pref n G} {O : Finset G} {L : Bags G} {X : Alloc n G}
+    (h : SevenResult p O L X) : Done p := by
+  obtain ⟨Y,f,bounds,_,_,full|⟨g,s,go,ge,_,len,hs,_⟩⟩ := h
+  · exact ⟨Y,full,f⟩
+  · have og : g ∉ Y s := fun k => sep ge.le (subm (part (has Y s)) k) (by simp)
+    have safe := addSafe p Y og hs (fun i => (bounds i).1 g go) len.le
+    let U := Function.update Y s (insert g (Y s))
+    have up (i) : p.u i (Y i) ≤ p.u i (U i) := by
+      by_cases e : i = s
+      · subst i; simpa [U] using p.mono s (subset_insert g (Y s))
+      · simp [U,e]
+    refine ⟨U,?_,?_⟩
+    · have q := congrArg goods (upd Y s (insert g (Y s)))
+      rw [gadd,gone,gadd,gone,ins og,← add_assoc,add_right_comm _ (Y s).val,ge] at q
+      exact add_right_cancel q
+    · intro l hl
+      rcases changed (upd Y s (insert g (Y s))) hl with h|rfl
+      · exact (f _ h).up up
+      · exact safe.up up
+
 structure Board (n : ℕ) (G : Type) [Fintype G] [DecidableEq G] where
   p : Pref n G
   O : Finset G
@@ -17,7 +52,7 @@ structure Board (n : ℕ) (G : Type) [Fintype G] [DecidableEq G] where
   initial : ∃ x y z : Finset G, x.card = 2 ∧ y.card = 2 ∧ z.card = 2 ∧
     x.val + y.val + z.val ≤ O.val ∧ stock X = L + {x} + {y} + {z}
   floor : ∀ i, ∀ g ∈ O, p.u i {g} ≤ p.u i (X i)
-  fail : ¬Done p
+  fail : ¬ SevenResult p O L X
 theorem split3 {B : Type} {P : Multiset B} (h : P.card = 3) :
     ∃ x y z, P = {x} + {y} + {z} := by
   obtain ⟨x,hx⟩ := Multiset.card_pos_iff_exists_mem.mp (show 0 < P.card by omega)
@@ -108,7 +143,7 @@ theorem board {p : Pref n G} (hn : 0 < n) (hm : Fintype.card G ≤ n+4)
       (goods L + M).Nodup)).2.1
   let O : Finset G := ⟨M,nd⟩
   refine ⟨⟨p,O,L,X,?_,by omega,sl (by omega),me,
-    ⟨X a,X b,X c,by omega,by omega,by omega,Multiset.le_add_right ..,dec⟩,?_,fail⟩⟩
+    ⟨X a,X b,X c,by omega,by omega,by omega,Multiset.le_add_right ..,dec⟩,?_,fun res => fail res.toDone⟩⟩
   · change M.card = 7
     simp only [M,Multiset.card_add,Multiset.card_singleton,Finset.card_val]; omega
   · intro j d hd

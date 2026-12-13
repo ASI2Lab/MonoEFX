@@ -1,6 +1,6 @@
 # EFX₀ 主存在性定理复核
 
-原复核对照了[英文论文 v7](https://github.com/ASI2Lab/MonoEFX/blob/448386cdbedc116ca915a0d6c3a9fed35f84666b/paper.pdf) 的定理 1、公式 (1) 和 Lean 中的 `EFX.monotone_four`。[英文论文 v9](../paper.pdf) 中这两处的 LaTeX 源码与 v7 逐字相同。这两个复核文件独立于主证明，使用相同的 Lean 4.32.0 和锁定版本的 Mathlib。
+原复核对照了[英文论文 v7](https://github.com/ASI2Lab/MonoEFX/blob/448386cdbedc116ca915a0d6c3a9fed35f84666b/paper.pdf) 的定理 1、公式 (1) 和 Lean 中的 `EFX.monotone_four`。[英文论文 v10](../paper.pdf) 中这两处的 LaTeX 源码与 v7 逐字相同。这两个复核文件独立于主证明，使用相同的 Lean 4.32.0 和锁定版本的 Mathlib。
 
 ## 数学陈述
 
@@ -20,7 +20,7 @@ owner x = owner g ∧ x ≠ g
 
 ## 证明依赖
 
-[Confirm.lean](Confirm.lean) 在等价性证明之后导入原主定理，推出用主人函数表述的结论。它还遍历 EFX 各模块的声明，拒绝新增公理或三个标准公理之外的依赖，并沿主定理的证明项追踪关键引理。[日志](run.txt)确认依赖经过 `EFX.companionsMeet` 和 `EFX.Board.Mate.live`。日志中的声明数包括 Lean 自动生成的辅助声明。
+[Confirm.lean](Confirm.lean) 在等价性证明之后导入原主定理，推出用主人函数表述的结论。它还遍历 EFX 各模块的声明，拒绝新增公理或三个标准公理之外的依赖，并追踪定理 1、引理 3 与最后加物步骤的证明依赖。[日志](run.txt)确认依赖经过 `EFX.companionsMeet` 和 `EFX.Board.Mate.live`。复核同时检查引理 3 没有调用主存在性定理。日志中的 29 个模块包括 28 个子模块和 `EFX.lean`，声明数包括 Lean 自动生成的辅助声明。
 
 ## 复验方式
 
@@ -35,4 +35,4 @@ lake env lean -t0 -DwarningAsError=true -R crosscheck crosscheck/Confirm.lean
 
 ## 范围
 
-此次核验针对主存在性定理。形式化使用全局字典序最优部分分配作归约，未逐行核验论文的另一种归约。七件引理附加的效用保障、算法及查询复杂度、外部文献的反例均不在此结论内。内核重放使用 Lean 自带的 leanchecker，与编译步骤共享 Lean 内核。
+主人函数与逐包定义的等价性检查针对定理 1。[引理 3](../EFX/SevenPaper.lean#L79)直接用参与者与物品给出两种结局，[最后加物](../EFX/Seven.lean#L200)另有证明。两项都纳入模块公理与依赖审计。论文的算法运行时间、查询复杂度及引用文献中的反例均未形式化。单文件的[内核重放](../verification/replay.txt)使用 Lean 自带的 `leanchecker`，与编译步骤共享 Lean 内核。

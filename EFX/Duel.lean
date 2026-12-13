@@ -35,6 +35,10 @@ theorem blocked (m : r.Mate a b) (t : r.Away a b c) (k : r.Fit ({a}+{b}+{c}) Y)
     rw [three] at this
     have := card_pos.mpr (show (vacant Y).Nonempty from ⟨i,by simp [vacant,q]⟩)
     omega
+  have bounds (i) : (∀ g ∈ r.O, r.p.u i {g} ≤ r.p.u i (Y i)) ∧
+      (r.X i ∈ r.L → r.p.u i (r.X i) ≤ r.p.u i (Y i)) := by
+    have ok := (k.1 i).resolve_left (nz i)
+    exact ⟨ok.1,fun h => ok.2 (fun no => no h)⟩
   have plusG : goods r.L + a.val + b.val + T.val = univ.val := by
     rw [add_assoc,add_assoc,← add_assoc a.val,eq,r.cover]
   obtain ⟨j,hj⟩ := memS.mp (show c ∈ stock Y by rw [z]; simp)
@@ -50,7 +54,15 @@ theorem blocked (m : r.Mate a b) (t : r.Away a b c) (k : r.Fit ({a}+{b}+{c}) Y)
       rw [hj,z,add_right_comm _ ({c} : Bags G)] at q
       exact add_right_cancel q
     apply r.fail
-    refine ⟨Z,by rw [st,gadd,gadd,gadd,gone,gone,gone]; exact plusG,?_⟩
+    -- Case (i). Only the holder of the third pair changes her bundle.
+    have nonempty (i) : Z i ≠ ∅ := by
+      by_cases e : i = j
+      · subst i; simpa [Z] using (nonempty_iff_ne_empty.mp (card_pos.mp (show 0 < T.card by omega)))
+      · simpa [Z,e] using nz i
+    refine ⟨Z,?_,fun i => ⟨fun g hg => ((bounds i).1 g hg).trans (up i),
+        fun h => ((bounds i).2 h).trans (up i)⟩,nonempty,
+        fun b hb => by rw [st]; simp [hb],
+        .inl (by rw [st,gadd,gadd,gadd,gone,gone,gone]; exact plusG)⟩
     intro l hl
     rw [st] at hl
     simp only [Multiset.mem_add,Multiset.mem_singleton] at hl
@@ -85,32 +97,22 @@ theorem blocked (m : r.Mate a b) (t : r.Away a b c) (k : r.Fit ({a}+{b}+{c}) Y)
       exact pr.symm
     have ge : goods (stock Y) + {g} = univ.val := by
       rw [z,gadd,gadd,gadd,gone,gone,gone,add_assoc,rem]; exact plusG
-    have og : g ∉ Y s := fun h => sep ge.le (subm (part (has Y s)) h) (by simp)
     have go : g ∈ r.O := by
       have l : T.val ≤ r.O.val := by rw [← eq]; exact Multiset.le_add_left ..
       apply subm l; rw [← rem]; simp
-    have safe := addSafe r.p Y og (fun i => le_of_not_gt (hs i)) (fun i => k.safe1 (three ..) i g go)
-      (r.single _ out).le
-    let U := Function.update Y s (insert g (Y s))
-    have up (i) : r.p.u i (Y i) ≤ r.p.u i (U i) := by
-      by_cases e : i = s
-      · subst i; simpa [U] using r.p.mono s (subset_insert g (Y s))
-      · simp [U,e]
+    -- Case (ii). Keep the unenvied singleton intact until the final insertion.
     apply r.fail
-    refine ⟨U,?_,?_⟩
-    · have q := congrArg goods (upd Y s (insert g (Y s)))
-      rw [gadd,gone,gadd,gone,ins og,← add_assoc,add_right_comm _ (Y s).val,ge] at q
-      exact add_right_cancel q
-    · intro l hl
-      rcases changed (upd Y s (insert g (Y s))) hl with h|rfl
-      · rw [z] at h
-        simp only [Multiset.mem_add,Multiset.mem_singleton] at h
-        rcases h with ((h|rfl)|rfl)|rfl
-        · exact small _ _ (r.single _ h).le
-        · exact (k.free (three ..) m.edge).up up
-        · exact (k.free (three ..) m.flip.edge).up up
-        · exact (k.free (three ..) t.1).up up
-      · exact safe.up up
+    refine ⟨Y,?_,bounds,nz,fun b hb => by rw [z]; simp [hb],
+      .inr ⟨g,s,go,ge,out,r.single _ out,fun i => le_of_not_gt (hs i),
+        a,b,c,m.edge.1,m.flip.edge.1,t.1.1,by rw [add_assoc,rem,eq],z⟩⟩
+    intro l hl
+    rw [z] at hl
+    simp only [Multiset.mem_add,Multiset.mem_singleton] at hl
+    rcases hl with ((hl|rfl)|rfl)|rfl
+    · exact small _ _ (r.single _ hl).le
+    · exact k.free (three ..) m.edge
+    · exact k.free (three ..) m.flip.edge
+    · exact k.free (three ..) t.1
   obtain ⟨U,u,up,win⟩ := move r.p.u Y way want
   apply (ahead r.p.u Y win fun j _ => up j).not_ge
   apply mx
